@@ -52,7 +52,12 @@ export function initSearch(posts, app) {
 
         dropdown?.classList.add('active');
 
-        let html = `<div class="search-header-info">${t('resultsFor')} <span>${query}</span></div>`;
+        const safeQuery = query
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        let html = `<div class="search-header-info">${t('resultsFor')} <span>${safeQuery}</span></div>`;
 
         if (filtered.length > 0) {
             html += filtered.map((post, idx) => {

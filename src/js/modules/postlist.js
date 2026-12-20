@@ -1,8 +1,18 @@
 import { config } from '../app/config.js';
 import { t } from './locales.js';
 import { isBookmarked, toggleBookmark } from './bookmarks.js';
+import { formatDatetime, formatDateOnly, toIsoAttr } from './datetime.js';
 
 const POSTS_PER_PAGE = 10;
+
+function escapeHTML(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 // Resolve category slug to its label from config
 function getCategoryLabel(slug) {
@@ -13,8 +23,8 @@ function getCategoryLabel(slug) {
 function getPostCategoryLinks(post) {
     if (!post.categories || post.categories.length === 0) return `<a href="./">${t('general')}</a>`;
     return post.categories.map(slug => {
-        const label = getCategoryLabel(slug);
-        return `<a href="?label=${slug}" class="cat-link">${label}</a>`;
+        const label = escapeHTML(getCategoryLabel(slug));
+        return `<a href="?label=${encodeURIComponent(slug)}" class="cat-link">${label}</a>`;
     }).join(', ');
 }
 
@@ -91,7 +101,6 @@ function buildPaginationHTML(currentPage, totalPages, baseParams) {
 
 function handleBookmarkResult(result, btn) {
     if (result === 'limit') {
-        // Show temporary toast
         const toast = document.createElement('div');
         toast.className = 'bookmark-toast';
         toast.textContent = t('bookmarkLimitReached');
@@ -101,10 +110,9 @@ function handleBookmarkResult(result, btn) {
             toast.classList.remove('visible');
             setTimeout(() => toast.remove(), 300);
         }, 2500);
-        return false; // Not toggled
+        return false;
     }
 
-    // Toggle icon locally for instant feedback
     const isSaved = btn.classList.toggle('active');
     const icon = btn.querySelector('i');
     if (isSaved) {
@@ -126,8 +134,9 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
         filtered = posts.filter(p =>
             p.categories && p.categories.includes(labelFilter)
         );
-        const catLabel = getCategoryLabel(labelFilter);
+        const catLabel = escapeHTML(getCategoryLabel(labelFilter));
         sectionTitle = `${t('labelFilter')}${catLabel}`;
+        document.title = `${getCategoryLabel(labelFilter)} — ${config.title}`;
     }
 
     if (searchQuery) {
@@ -150,7 +159,8 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
             })
             .filter(p => p !== null)
             .sort((a, b) => b.score - a.score);
-        sectionTitle = `${t('resultsFor')} "${searchQuery}"`;
+        sectionTitle = `${t('resultsFor')} "${escapeHTML(searchQuery)}"`;
+        document.title = `${t('resultsFor')}${searchQuery} — ${config.title}`;
     }
 
     // Pagination
@@ -166,25 +176,33 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
 
     const cardsHTML = paginatedPosts.length > 0
         ? paginatedPosts.map((post, i) => {
-            const postUrl = `?post=${post.file.replace('.md', '')}`;
+            const postUrl = `?post=${encodeURIComponent(post.file.replace('.md', ''))}`;
             const isSaved = isBookmarked(post.file);
             const bookmarkIcon = isSaved ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark';
+            const imgPriorityAttrs = i < 2
+                ? 'fetchpriority="high" decoding="async"'
+                : 'loading="lazy" decoding="async"';
+            const safeTitle = escapeHTML(post.title);
+            const safeSummary = escapeHTML(post.summary);
+            const safeCat = escapeHTML(getCategoryLabel(post.categories?.[0] || 'general'));
+            const formattedDatetime = formatDatetime(post.datetime);
+            const formattedDateOnly = formatDateOnly(post.datetime);
 
             return `
             <div class="post-card fade-in">
                 <a href="${postUrl}" class="post-card-img">
-                    <img src="${post.thumbnail}" alt="${post.title}" loading="lazy">
+                    <img src="${post.thumbnail}" alt="${safeTitle}" ${imgPriorityAttrs}>
                 </a>
-                <button class="bookmark-btn ${isSaved ? 'active' : ''}" data-id="${post.file}" data-title="${post.title}" data-url="${postUrl}" data-thumbnail="${post.thumbnail}" data-category="${getCategoryLabel(post.categories?.[0] || 'general')}" aria-label="Bookmark">
+                <button class="bookmark-btn ${isSaved ? 'active' : ''}" data-id="${escapeHTML(post.file)}" data-title="${safeTitle}" data-url="${postUrl}" data-thumbnail="${escapeHTML(post.thumbnail)}" data-category="${safeCat}" aria-label="Bookmark">
                     <i class="${bookmarkIcon}"></i>
                 </button>
                 <div class="post-card-info">
                     <div class="post-card-cat">${t('in')} ${getPostCategoryLinks(post)}</div>
-                    <a href="${postUrl}" class="post-card-title">${post.title}</a>
-                    <p class="post-card-desc">${post.summary}</p>
+                    <a href="${postUrl}" class="post-card-title">${safeTitle}</a>
+                    <p class="post-card-desc">${safeSummary}</p>
                     <div class="post-card-bottom">
                         <span class="badge badge-green">${t('published')}</span>
-                        <span class="post-card-date">${post.datetime}</span>
+                        <time class="post-card-date" datetime="${toIsoAttr(post.datetime)}" title="${formattedDatetime}">${formattedDateOnly}</time>
                         <a href="${postUrl}" class="read-more-link">${t('readMore')}</a>
                     </div>
                 </div>
@@ -198,10 +216,10 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
     if (labelFilter || searchQuery) {
         const crumbs = [`<a href="/">${t('home')}</a>`];
         if (labelFilter) {
-            crumbs.push(`<span class="breadcrumb-current">${getCategoryLabel(labelFilter)}</span>`);
+            crumbs.push(`<span class="breadcrumb-current">${escapeHTML(getCategoryLabel(labelFilter))}</span>`);
         }
         if (searchQuery) {
-            crumbs.push(`<span class="breadcrumb-current">${t('resultsFor')} "${searchQuery}"</span>`);
+            crumbs.push(`<span class="breadcrumb-current">${t('resultsFor')} "${escapeHTML(searchQuery)}"</span>`);
         }
         headerHTML = `<nav class="breadcrumb" aria-label="Breadcrumb">${crumbs.join('<span class="breadcrumb-sep">›</span>')}</nav>`;
     } else {
@@ -214,7 +232,7 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
 
     contentElement.innerHTML = `
         <div id="mobile-banner" class="mobile-banner">
-            <img src="${config.author.banner}" alt="Banner">
+            <img src="${config.author.banner}" alt="Banner" width="703" height="469" loading="lazy" decoding="async">
         </div>
         <div id="mobile-labels" class="mobile-labels"></div>
         ${headerHTML}
@@ -224,7 +242,16 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
         ${paginationHTML}
     `;
 
-    // Add event listeners for bookmark buttons
+    // Sync card bookmark buttons whenever bookmarks change (e.g. removed from navbar dropdown)
+    const syncAllCardBookmarks = () => {
+        contentElement.querySelectorAll('.bookmark-btn').forEach(btn => {
+            const saved = isBookmarked(btn.getAttribute('data-id'));
+            btn.classList.toggle('active', saved);
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = saved ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark';
+        });
+    };
+
     contentElement.querySelectorAll('.bookmark-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -239,6 +266,8 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
             handleBookmarkResult(result, btn);
         });
     });
+
+    window.addEventListener('bookmarks-updated', syncAllCardBookmarks);
 }
 
 export { handleBookmarkResult };

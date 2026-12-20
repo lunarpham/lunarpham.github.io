@@ -1,6 +1,6 @@
 ---
 title: "Cosmic Princess Kaguya! - Folklore meets modern creative culture"
-datetime: "2026-02-25"
+datetime: "2026-02-25 00:00:00"
 thumbnail: "https://cdn.imgchest.com/files/8fcea13576bd.jpg"
 summary: "Cosmic Princess Kaguya! (超かぐや姫！), the 2026 Netflix original from Studio Colorido and Studio Chromato directed by Shingo Yamashita"
 categories: anime-review

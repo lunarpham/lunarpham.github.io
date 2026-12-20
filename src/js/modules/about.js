@@ -1,10 +1,12 @@
-import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
 import { renderError } from '../app/error.js';
 import { config } from "../app/config.js";
 import { t, getLang } from './locales.js';
 
 async function fetchBioContent(path) {
-    const response = await fetch(path);
+    const [response, { marked }] = await Promise.all([
+        fetch(path),
+        import('https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js')
+    ]);
     if (!response.ok) throw new Error(`Failed to load bio: ${response.statusText}`);
     marked.use({ breaks: true, gfm: true });
     return marked.parse(await response.text());
@@ -21,11 +23,13 @@ export async function renderAboutPage() {
         const lang = getLang();
         const bioPath = author.bio.replace('.md', `.${lang}.md`);
         const bioContent = await fetchBioContent(bioPath);
+        document.title = `${t('routeAbout')} — ${config.title}`;
+
         contentElement.innerHTML = `
             <div class="about-container">
                 <div class="about-profile">
                     <div class="about-avatar-wrap">
-                        <img src="${author.avatar}" alt="${author.name}" class="about-avatar">
+                        <img src="${author.avatar}" alt="${author.name}" class="about-avatar" width="256" height="256" decoding="async">
                     </div>
                     <div>
                         <h1 class="about-nickname">${author.nickname}</h1>

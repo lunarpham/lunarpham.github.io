@@ -6,16 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lunar Blog</title>
     <meta name="description" content="Lunar Blog — Personal blog by Lunar Pham.">
-    <script src="https://kit.fontawesome.com/e2653b8883.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js" type="module"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap">
     <script>
-        // Apply theme immediately to prevent flash of wrong colors
+        // Apply theme and language immediately to prevent flash of wrong colors/lang
         const savedTheme = localStorage.getItem('theme') || 'dark';
         document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedLang = localStorage.getItem('lang') || 'en';
+        document.documentElement.setAttribute('lang', savedLang);
     </script>
     <link rel="stylesheet" href="src/css/global.css">
+    <script src="https://kit.fontawesome.com/e2653b8883.js" crossorigin="anonymous" defer></script>
 </head>
 
 <body class="preload">

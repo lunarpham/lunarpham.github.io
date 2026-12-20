@@ -1,17 +1,7 @@
 import { config } from '../app/config.js';
 import { t } from './locales.js';
 
-/**
- * Renders the "Labels" sidebar on post detail pages.
- * Shows all categories from config with post counts in a 2-column grid.
- * @param {Array} posts - All posts from posts.json
- * @param {string} descriptionHTML - The HTML string rendered from the description markdown
- */
-export function renderCategoriesSidebar(posts, descriptionHTML) {
-    const sidebarRight = document.getElementById('sidebar-right');
-    if (!sidebarRight) return;
-
-    // Count posts per category slug
+function buildLabelsHTML(posts) {
     const counts = {};
     for (const cat of config.categories) {
         counts[cat.slug] = 0;
@@ -23,39 +13,35 @@ export function renderCategoriesSidebar(posts, descriptionHTML) {
         }
     }
 
-    const labelsHTML = config.categories.map(cat => `
+    return config.categories.map(cat => `
         <a href="?label=${cat.slug}" class="label-item">
             <i class="fa-solid fa-tag"></i>
             <span class="label-name">${t(cat.slug)}</span>
             <span class="label-count">(${counts[cat.slug] || 0})</span>
         </a>
     `).join('');
+}
 
-    const sidebarAboutHTML = `
+/**
+ * Renders the desktop right sidebar once per page load.
+ */
+export function renderRightSidebar(posts, descriptionHTML) {
+    const sidebarRight = document.getElementById('sidebar-right');
+    if (!sidebarRight) return;
+
+    const labelsHTML = buildLabelsHTML(posts);
+
+    sidebarRight.innerHTML = `
         <div class="section-header">
             <h2>${t('aboutThisBlog')}</h2>
             <div class="section-dots"><span></span><span></span><span></span><span></span></div>
         </div>
         <div class="sidebar-about">
             <div class="sidebar-banner">
-                <img src="${config.author.banner}" alt="Banner">
+                <img src="${config.author.banner}" alt="Banner" width="703" height="469" loading="lazy" decoding="async">
             </div>
             <div class="sidebar-description">${descriptionHTML}</div>
         </div>
-    `;
-
-    const mobileAboutHTML = `
-        <div class="section-header">
-            <h2>${t('aboutThisBlog')}</h2>
-            <div class="section-dots"><span></span><span></span><span></span><span></span></div>
-        </div>
-        <div class="sidebar-about">
-            <div class="sidebar-description">${descriptionHTML}</div>
-        </div>
-    `;
-
-    sidebarRight.innerHTML = `
-        ${sidebarAboutHTML}
         <div class="section-header">
             <h2>${t('labels')}</h2>
             <div class="section-dots"><span></span><span></span><span></span><span></span></div>
@@ -64,18 +50,39 @@ export function renderCategoriesSidebar(posts, descriptionHTML) {
             ${labelsHTML}
         </div>
     `;
+}
 
+/**
+ * Renders the mobile labels & description section after main #content has been populated.
+ */
+export function renderMobileLabels(posts, descriptionHTML) {
     const mobileLabels = document.getElementById('mobile-labels');
-    if (mobileLabels) {
-        mobileLabels.innerHTML = `
-            ${mobileAboutHTML}
-            <div class="section-header">
-                <h2>${t('labels')}</h2>
-                <div class="section-dots"><span></span><span></span><span></span><span></span></div>
-            </div>
-            <div class="labels-grid">
-                ${labelsHTML}
-            </div>
-        `;
-    }
+    if (!mobileLabels) return;
+
+    const labelsHTML = buildLabelsHTML(posts);
+
+    mobileLabels.innerHTML = `
+        <div class="section-header">
+            <h2>${t('aboutThisBlog')}</h2>
+            <div class="section-dots"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="sidebar-about">
+            <div class="sidebar-description">${descriptionHTML}</div>
+        </div>
+        <div class="section-header">
+            <h2>${t('labels')}</h2>
+            <div class="section-dots"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="labels-grid">
+            ${labelsHTML}
+        </div>
+    `;
+}
+
+/**
+ * Convenience wrapper kept for backwards compatibility.
+ */
+export function renderCategoriesSidebar(posts, descriptionHTML) {
+    renderRightSidebar(posts, descriptionHTML);
+    renderMobileLabels(posts, descriptionHTML);
 }

@@ -1,11 +1,13 @@
+import { categories } from './categories.js';
+
 export const config = {
     title: "Lunar Blog",
     author: {
         name: "Duy Trưởng Phạm",
         nickname: "Lunar Pham",
         username: "@lunarpham",
-        avatar: "./public/avatar256.png",
-        banner: "./public/banner.jpg",
+        avatar: "./public/avatar256.webp",
+        banner: "./public/banner.webp",
         occupation: "VN-UK, The University of Danang",
         location: "Da Nang, Vietnam",
         bio: "./public/aboutme.md",
@@ -20,10 +22,5 @@ export const config = {
         { id: 1, label: 'Home', redirectTo: './', icon: 'fa-solid fa-house' },
         { id: 2, label: 'About me', redirectTo: './?page=about', icon: 'fa-solid fa-user' }
     ],
-    categories: [
-        { slug: 'anime-review' },
-        { slug: 'yuri-manga' },
-        { slug: 'technology' },
-        { slug: 'tutorial' }
-    ]
+    categories
 };

@@ -1,0 +1,9 @@
+# Environment variables & local secrets (Cloudflare R2 / Image API)
+.idea
+.env
+.env.local
+.env.*.local
+tools/.studio-config.json
+package.json
+package-lock.json
+node_modules

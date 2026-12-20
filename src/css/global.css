@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap');
+/* Google Sans font is preconnected and loaded via <link> in index.html */
 
 /* ===== THEME VARIABLES ===== */
 :root,
@@ -80,6 +80,7 @@ a {
 
 img {
     max-width: 100%;
+    height: auto;
     display: block
 }
 
@@ -708,6 +709,7 @@ button {
 
 .mobile-banner img {
     width: 100%;
+    height: auto;
     border-radius: 8px;
     object-fit: cover
 }
@@ -719,6 +721,7 @@ button {
 
 .sidebar-banner img {
     width: 100%;
+    height: auto;
     border-radius: 8px;
     object-fit: cover
 }

@@ -1,27 +1,13 @@
 import { websiteMapNav } from '../modules/navbar.js';
 import { renderAboutPage } from "../modules/about.js";
-import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
 import { renderError } from './error.js';
 import { fetchPosts, renderPostList } from '../modules/postlist.js';
 import { fetchPostContent, renderPostContent } from '../modules/article.js';
-import { renderCategoriesSidebar } from '../modules/categories.js';
+import { renderRightSidebar, renderMobileLabels } from '../modules/categories.js';
 import { config } from './config.js';
-import { t, getLang } from '../modules/locales.js';
+import { t } from '../modules/locales.js';
 import { initSearch } from '../modules/search.js';
 import { initScrollToTop } from '../modules/scroll.js';
-
-async function fetchDescriptionHTML() {
-    try {
-        const lang = getLang();
-        const response = await fetch(`public/description.${lang}.md`);
-        if (!response.ok) return '';
-        marked.use({ breaks: true, gfm: true });
-        return marked.parse(await response.text());
-    } catch (e) {
-        console.error('Failed to fetch description:', e);
-        return '';
-    }
-}
 
 export async function initBlog() {
     try {
@@ -50,91 +36,74 @@ export async function initBlog() {
         const contentElement = document.getElementById('content');
         if (!contentElement) throw new Error('Content element not found');
 
-        const delayPromise = new Promise(resolve => setTimeout(resolve, 500));
-
-        // Fetch posts early so search works on all pages
-        const [descriptionHTML, posts] = await Promise.all([
-            fetchDescriptionHTML(),
-            fetchPosts(),
-        ]);
-
-        if (!Array.isArray(posts)) throw new Error('Invalid posts data');
-
-        // Init search on all pages
-        initSearch(posts, app);
+        const descriptionHTML = `<p>${t('blogDescription')}</p>`;
 
         if (page === 'about') {
             contentElement.innerHTML = `<div class="loading-container"><div class="loading-spinner"></div><p class="loading-text">${t('loading')}</p></div>`;
-            await Promise.all([
-                renderAboutPage(),
-                delayPromise
+            // Fetch posts (for header search) and render about page in parallel
+            const [posts] = await Promise.all([
+                fetchPosts(),
+                renderAboutPage()
             ]);
+            if (Array.isArray(posts)) initSearch(posts, app);
             initScrollToTop();
             return;
         }
 
-        let loadingHTML = `<div class="loading-container"><div class="loading-spinner"></div><p class="loading-text">${t('loading')}</p></div>`;
-
-        if (page !== 'about') {
-            let prefixHTML = `
-                <div id="mobile-banner" class="mobile-banner">
-                    <img src="${config.author.banner}" alt="Banner">
-                </div>
-                <div id="mobile-labels" class="mobile-labels"></div>
+        let loadingHTML = `
+            <div id="mobile-banner" class="mobile-banner">
+                <img src="${config.author.banner}" alt="Banner" width="703" height="469" loading="lazy" decoding="async">
+            </div>
+            <div id="mobile-labels" class="mobile-labels"></div>
+        `;
+        if (!postFile && !label && !searchQuery) {
+            loadingHTML += `
+            <div class="section-header">
+                <h2 class="section-title">${t('latestPosts')}</h2>
+                <div class="section-dots"><span></span><span></span><span></span><span></span></div>
+            </div>
             `;
-            if (!postFile && !label && !searchQuery) {
-                prefixHTML += `
-                <div class="section-header">
-                    <h2 class="section-title">${t('latestPosts')}</h2>
-                    <div class="section-dots"><span></span><span></span><span></span><span></span></div>
-                </div>
-                `;
-            }
-            loadingHTML = prefixHTML + loadingHTML;
         }
-
+        loadingHTML += `<div class="loading-container"><div class="loading-spinner"></div><p class="loading-text">${t('loading')}</p></div>`;
         contentElement.innerHTML = loadingHTML;
 
-
         if (postFile) {
-            try {
-                // If it's a specific post, fetch its content.
-                const { metadata, content } = await fetchPostContent(`${postFile}.md`);
-                if (!metadata?.title || !content) throw new Error('Invalid post data');
-                const matchingPost = posts.find(p => p.file === postFile || p.file === `${postFile}.md`);
+            // Fetch posts index and article markdown in parallel
+            const [posts, postResult] = await Promise.all([
+                fetchPosts(),
+                fetchPostContent(`${postFile}.md`).catch(err => ({ error: err }))
+            ]);
 
-                // Show right sidebar immediately
-                renderCategoriesSidebar(posts, descriptionHTML);
+            if (!Array.isArray(posts)) throw new Error('Invalid posts data');
+            initSearch(posts, app);
+            renderRightSidebar(posts, descriptionHTML);
 
-                await delayPromise;
-
-                renderPostContent(metadata.title, metadata.datetime, content, matchingPost?.categories || [], matchingPost);
-
-                // Re-populate mobile labels, which were overwritten
-                renderCategoriesSidebar(posts, descriptionHTML);
-            } catch (err) {
-                console.error('Error loading post:', err);
-                await delayPromise;
+            if (postResult.error || !postResult.metadata?.title || !postResult.content) {
+                console.error('Error loading post:', postResult.error || 'Invalid post data');
                 renderError(contentElement, { message: t('postNotFound') });
+            } else {
+                const matchingPost = posts.find(p => p.file === postFile || p.file === `${postFile}.md`);
+                await renderPostContent(
+                    postResult.metadata.title,
+                    postResult.metadata.datetime,
+                    postResult.content,
+                    matchingPost?.categories || [],
+                    matchingPost
+                );
+                renderMobileLabels(posts, descriptionHTML);
             }
         } else {
-            // Show right sidebar immediately
-            renderCategoriesSidebar(posts, descriptionHTML);
+            const posts = await fetchPosts();
+            if (!Array.isArray(posts)) throw new Error('Invalid posts data');
 
-            await delayPromise;
-
+            initSearch(posts, app);
+            renderRightSidebar(posts, descriptionHTML);
             renderPostList(posts, label, searchQuery || '', currentPage);
-
-            // Re-populate mobile labels, which were overwritten
-            renderCategoriesSidebar(posts, descriptionHTML);
+            renderMobileLabels(posts, descriptionHTML);
         }
 
         // --- Scroll Button with Progress ---
         initScrollToTop();
-
-        if (contentElement.querySelector('pre code') && typeof hljs !== 'undefined') {
-            hljs.highlightAll();
-        }
     } catch (error) {
         console.error('Critical error:', error);
         renderError(document.body, { title: 'Initialization Error', message: error.message });

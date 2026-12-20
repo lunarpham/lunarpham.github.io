@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lunar Blog — Post Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+    <style>
+        :root, [data-theme="dark"] {
+            color-scheme: dark;
+            --bg-body: #13141b;
+            --bg-panel: #1a1b26;
+            --bg-card: #1e1f2e;
+            --bg-input: #151621;
+            --bg-hover: #252638;
+            --text: #d6d6e7;
+            --text-secondary: #8c8ca8;
+            --text-muted: #5d5d7a;
+            --accent: #7c6cf0;
+            --accent-hover: #9688ff;
+            --accent-soft: rgba(124, 108, 240, 0.16);
+            --green: #3daa60;
+            --red: #e05252;
+            --border: rgba(255, 255, 255, 0.08);
+            --radius: 8px;
+        }
+        [data-theme="light"] {
+            color-scheme: light;
+            --bg-body: #f5f6fa;
+            --bg-panel: #ffffff;
+            --bg-card: #ffffff;
+            --bg-input: #f2f3f8;
+            --bg-hover: #ebedf5;
+            --text: #1a1a2e;
+            --text-secondary: #5a5a78;
+            --text-muted: #8f8fa8;
+            --accent: #6c5ce7;
+            --accent-hover: #5a4bd6;
+            --accent-soft: rgba(108, 92, 231, 0.12);
+            --green: #2d9454;
+            --red: #d63d4a;
+            --border: rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg-body);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-size: 14px;
+        }
+
+        /* Top Bar */
+        .topbar {
+            height: 54px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+        .brand-badge {
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--accent-soft);
+            color: var(--accent-hover);
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+        .status-pill {
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+        .status-pill.dirty { color: #f0b44c; border-color: rgba(240, 180, 76, 0.35); }
+        .status-pill.saved { color: var(--green); border-color: rgba(61, 170, 96, 0.35); }
+
+        .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 13px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+        .btn:hover { background: var(--bg-hover); }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+        .btn-danger { color: var(--red); border-color: rgba(224, 82, 82, 0.35); }
+        .btn-danger:hover { background: rgba(224, 82, 82, 0.14); }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            display: inline-block;
+        }
+        .status-dot.connected { background: var(--green); box-shadow: 0 0 0 2px rgba(61, 170, 96, 0.25); }
+        #content-input.drop-active {
+            outline: 2px dashed var(--accent);
+            outline-offset: -6px;
+            background: var(--accent-soft);
+        }
+
+        /* Main Workspace */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            min-height: 0;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .sidebar-header {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .sidebar-search {
+            width: 100%;
+            padding: 7px 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .sidebar-search:focus { border-color: var(--accent); }
+        .post-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .post-item {
+            padding: 10px 11px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .post-item:hover { background: var(--bg-hover); }
+        .post-item.active {
+            background: var(--accent-soft);
+            border-color: rgba(124, 108, 240, 0.4);
+        }
+        .post-item-title {
+            font-weight: 600;
+            font-size: 13px;
+            line-height: 1.35;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .post-item-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Editor Area */
+        .editor-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .meta-panel {
+            padding: 14px 18px;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 10px 14px;
+            flex-shrink: 0;
+        }
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .col-6 { grid-column: span 6; }
+        .col-4 { grid-column: span 4; }
+        .col-8 { grid-column: span 8; }
+        .col-12 { grid-column: span 12; }
+        .meta-row-mid {
+            grid-column: span 12;
+            display: grid;
+            grid-template-columns: max-content minmax(200px, 1fr) minmax(240px, 1.35fr);
+            gap: 10px 14px;
+            align-items: start;
+        }
+        #datetime-input {
+            width: 162px;
+            flex: 0 0 162px;
+            padding: 8px 8px;
+        }
+        .picker-btn-wrap {
+            position: relative;
+            display: inline-flex;
+            flex-shrink: 0;
+        }
+        .picker-btn-wrap input[type="datetime-local"] {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #datetime-picker-btn, #now-btn {
+            height: 35px;
+            padding: 0 12px;
+            white-space: nowrap;
+        }
+        .label-action {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--accent-hover);
+            background: var(--accent-soft);
+            border: 1px solid rgba(124, 108, 240, 0.35);
+            border-radius: 6px;
+            padding: 2px 8px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+        .label-action:hover { background: var(--accent); color: #fff; }
+
+        .input, .textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text);
+            font: inherit;
+            font-size: 13px;
+            outline: none;
+        }
+        .input:focus, .textarea:focus { border-color: var(--accent); }
+        .mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+
+        .input-row { display: flex; gap: 6px; align-items: center; }
+        .input-row .input { flex: 1; min-width: 0; }
+
+        .thumb-preview {
+            width: 58px;
+            height: 36px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+        .thumb-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+        .cat-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .cat-chip {
+            padding: 5px 10px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .cat-chip.selected {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-hover);
+            font-weight: 600;
+        }
+
+        /* Toolbar */
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 18px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-card);
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .toolbar-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .tool-btn {
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tool-btn:hover { background: var(--bg-hover); color: var(--text); }
+        .tool-btn.active { background: var(--accent-soft); color: var(--accent-hover); border-color: rgba(124, 108, 240, 0.35); }
+        .toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+
+        /* Split Editor & Preview */
+        .panes {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .panes.mode-write { grid-template-columns: 1fr; }
+        .panes.mode-write .preview-pane { display: none; }
+        .panes.mode-preview { grid-template-columns: 1fr; }
+        .panes.mode-preview .write-pane { display: none; }
+
+        .write-pane {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            min-height: 0;
+        }
+        #content-input {
+            flex: 1;
+            width: 100%;
+            resize: none;
+            border: none;
+            outline: none;
+            background: var(--bg-body);
+            color: var(--text);
+            padding: 18px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13.5px;
+            line-height: 1.7;
+            overflow-y: auto;
+        }
+
+        .preview-pane {
+            overflow-y: auto;
+            padding: 20px 26px;
+            background: var(--bg-body);
+        }
+        .preview-header {
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .preview-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+        .preview-meta { font-size: 12px; color: var(--text-secondary); display: flex; gap: 10px; flex-wrap: wrap; }
+        .preview-body { line-height: 1.75; font-size: 15px; }
+        .preview-body h1, .preview-body h2, .preview-body h3, .preview-body h4 { margin: 18px 0 10px; line-height: 1.35; }
+        .preview-body p { margin-bottom: 12px; }
+        .preview-body img { max-width: 100%; border-radius: 8px; margin: 12px 0; }
+        .preview-body pre {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            overflow-x: auto;
+            margin: 12px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+        .preview-body code {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-card);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        .preview-body pre code { background: none; padding: 0; }
+        .preview-body blockquote {
+            border-left: 3px solid var(--accent);
+            padding: 6px 14px;
+            margin: 12px 0;
+            color: var(--text-secondary);
+            background: var(--bg-panel);
+            border-radius: 0 6px 6px 0;
+        }
+        .preview-body ul, .preview-body ol { padding-left: 22px; margin-bottom: 12px; }
+        .preview-body a { color: var(--accent-hover); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 16px;
+            border-radius: var(--radius);
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 100;
+        }
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .toast.success { border-color: var(--green); }
+        .toast.error { border-color: var(--red); color: #ff8c8c; }
+
+        /* Category Manager Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 640px;
+            max-height: 85vh;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-header h2 { font-size: 15px; font-weight: 700; }
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .cat-form {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .cat-form-footer {
+            grid-column: span 3;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cat-checkbox {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        .cat-manage-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .cat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: var(--radius);
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+        }
+        .cat-row.editing { border-color: var(--accent); background: var(--accent-soft); }
+        .cat-row-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .cat-row-labels { font-weight: 600; font-size: 13px; }
+        .cat-row-labels span { color: var(--text-secondary); font-weight: 400; }
+        .cat-row-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cat-count-badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            padding: 1px 7px;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .cat-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+        /* Storage & Media Modal */
+        .modal-card.wide { max-width: 760px; }
+        .modal-tabs {
+            display: flex;
+            gap: 6px;
+            border-bottom: 1px solid var(--border);
+            padding: 0 18px;
+            background: var(--bg-card);
+        }
+        .modal-tab {
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+        }
+        .modal-tab:hover { color: var(--text); }
+        .modal-tab.active { color: var(--accent-hover); border-bottom-color: var(--accent); }
+        .storage-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .storage-grid .span-2 { grid-column: span 2; }
+        .storage-status-box {
+            padding: 10px 12px;
+            border-radius: var(--radius);
+            font-size: 12.5px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            display: none;
+        }
+        .storage-status-box.ok { display: block; border-color: rgba(61, 170, 96, 0.45); color: #6ee293; background: rgba(61, 170, 96, 0.1); }
+        .storage-status-box.err { display: block; border-color: rgba(224, 82, 82, 0.45); color: #ff8c8c; background: rgba(224, 82, 82, 0.1); }
+        .r2-guide {
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            line-height: 1.55;
+        }
+        .optimize-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .optimize-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .optimize-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .optimize-grid.disabled { opacity: 0.45; pointer-events: none; }
+        .r2-guide summary { cursor: pointer; font-weight: 600; color: var(--text); }
+        .r2-guide ol { margin: 8px 0 0 18px; }
+        .r2-guide code { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--accent-hover); }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+            gap: 10px;
+        }
+        .gallery-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .gallery-thumb {
+            height: 108px;
+            background: var(--bg-body);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .gallery-info { padding: 7px 8px; display: flex; flex-direction: column; gap: 6px; }
+        .gallery-name {
+            font-size: 11px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .gallery-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+        .gallery-actions .btn { padding: 4px 6px; font-size: 11px; }
+
+        @media (max-width: 960px) {
+            .workspace { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .col-6, .col-4, .col-8 { grid-column: span 12; }
+            .meta-row-mid { grid-template-columns: 1fr; }
+            .cat-form { grid-template-columns: 1fr; }
+            .cat-form-footer { grid-column: span 1; }
+            .panes { grid-template-columns: 1fr; }
+            .preview-pane { display: none; }
+            .panes.mode-preview .preview-pane { display: block; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="brand">
+                <span id="blog-title">Lunar Blog</span>
+                <span class="brand-badge">Post Studio</span>
+            </div>
+            <span class="status-pill" id="status-pill">New Post</span>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn btn-sm" id="storage-top-btn" title="Configure Cloudflare R2 / Image Upload API">
+                <span class="status-dot" id="storage-dot"></span>
+                <span>Image Storage</span>
+            </button>
+            <button class="btn btn-sm" id="manage-cats-top-btn" title="Add, edit, or reorder categories">Categories</button>
+            <button class="btn btn-sm" id="theme-btn" title="Toggle theme">Theme</button>
+            <button class="btn btn-sm" id="rebuild-btn" title="Rebuild public/posts.json">Rebuild Index</button>
+            <button class="btn btn-sm btn-danger" id="delete-btn" style="display: none;">Delete</button>
+            <button class="btn btn-primary" id="save-btn">Save &amp; Publish (Ctrl+S)</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button class="btn btn-primary" id="new-post-btn" style="width: 100%;">+ New Post</button>
+                <input type="text" class="sidebar-search" id="post-filter" placeholder="Filter existing posts...">
+            </div>
+            <div class="post-list" id="post-list"></div>
+        </aside>
+
+        <main class="editor-shell">
+            <section class="meta-panel">
+                <div class="field col-6">
+                    <label for="title-input">Title *</label>
+                    <input type="text" id="title-input" class="input" placeholder="e.g. My awesome anime review">
+                </div>
+
+                <div class="field col-6">
+                    <label for="slug-input">
+                        <span>Filename Slug (.md) *</span>
+                        <span id="slug-hint" style="font-weight: 400; text-transform: none; color: var(--text-muted);">auto-synced</span>
+                    </label>
+                    <input type="text" id="slug-input" class="input mono" placeholder="2026-12-20-my-post-slug">
+                </div>
+
+                <div class="meta-row-mid">
+                    <div class="field">
+                        <label for="datetime-input">
+                            <span>Datetime</span>
+                        </label>
+                        <div class="input-row">
+                            <input type="text" id="datetime-input" class="input mono" placeholder="YYYY-MM-DD HH:mm:ss" maxlength="19">
+                            <div class="picker-btn-wrap">
+                                <button type="button" class="btn btn-sm" id="datetime-picker-btn" title="Pick date & time">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                    <span>Pick</span>
+                                </button>
+                                <input type="datetime-local" id="datetime-picker" step="1" tabindex="-1" aria-hidden="true">
+                            </div>
+                            <button type="button" class="btn btn-sm" id="now-btn" title="Set to current time">Now</button>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="thumbnail-input">Thumbnail URL</label>
+                        <div class="input-row">
+                            <input type="url" id="thumbnail-input" class="input" placeholder="https://pub-xxxx.r2.dev/...">
+                            <button type="button" class="btn btn-sm" id="thumb-upload-btn" style="height: 35px; white-space: nowrap;" title="Upload thumbnail to image storage">Upload</button>
+                            <input type="file" id="thumb-file-input" accept="image/*" style="display: none;">
+                            <div class="thumb-preview" id="thumb-preview">Preview</div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>
+                            <span>Categories</span>
+                            <button type="button" class="label-action" id="manage-cats-btn">+ Manage</button>
+                        </label>
+                        <div class="cat-chips" id="cat-chips"></div>
+                    </div>
+                </div>
+
+                <div class="field col-12">
+                    <label for="summary-input">
+                        <span>Summary</span>
+                        <span id="summary-count" style="font-weight: 400; text-transform: none;">0 chars</span>
+                    </label>
+                    <input type="text" id="summary-input" class="input" placeholder="Short description displayed on post cards & search results...">
+                </div>
+            </section>
+
+            <div class="editor-toolbar">
+                <div class="toolbar-group">
+                    <button type="button" class="tool-btn" data-md="h2">H2</button>
+                    <button type="button" class="tool-btn" data-md="h3">H3</button>
+                    <button type="button" class="tool-btn" data-md="bold">B</button>
+                    <button type="button" class="tool-btn" data-md="italic">I</button>
+                    <span class="toolbar-sep"></span>
+                    <button type="button" class="tool-btn" data-md="link">Link</button>
+                    <button type="button" class="tool-btn" data-md="image">Image</button>
+                    <button type="button" class="tool-btn" data-md="quote">Quote</button>
+                    <button type="button" class="tool-btn" data-md="code">Code</button>
+                    <button type="button" class="tool-btn" data-md="hr">HR</button>
+                    <span class="toolbar-sep"></span>
+                    <button type="button" class="tool-btn active" id="content-upload-btn" title="Upload one or more images (or paste / drag & drop into editor)">Upload Img</button>
+                    <input type="file" id="content-file-input" accept="image/*" multiple style="display: none;">
+                    <button type="button" class="tool-btn" id="open-gallery-btn" title="Browse uploaded R2 images">Gallery</button>
+                </div>
+                <div class="toolbar-group">
+                    <span id="word-count" style="font-size: 12px; color: var(--text-muted); margin-right: 8px;">0 words</span>
+                    <button type="button" class="tool-btn" data-mode="write">Write</button>
+                    <button type="button" class="tool-btn active" data-mode="split">Split</button>
+                    <button type="button" class="tool-btn" data-mode="preview">Preview</button>
+                </div>
+            </div>
+
+            <div class="panes" id="panes">
+                <div class="write-pane">
+                    <textarea id="content-input" placeholder="Write your Markdown post here..."></textarea>
+                </div>
+                <div class="preview-pane">
+                    <div class="preview-header">
+                        <div class="preview-title" id="preview-title">Untitled Post</div>
+                        <div class="preview-meta">
+                            <span id="preview-datetime"></span>
+                            <span id="preview-categories"></span>
+                        </div>
+                    </div>
+                    <div class="preview-body" id="preview-body"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-backdrop" id="cat-modal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cat-modal-title">
+            <div class="modal-header">
+                <h2 id="cat-modal-title">Manage Categories</h2>
+                <button type="button" class="btn btn-sm" id="cat-modal-close">Close</button>
+            </div>
+            <div class="modal-body">
+                <form class="cat-form" id="cat-form">
+                    <div class="field">
+                        <label for="cat-en-input">English Label *</label>
+                        <input type="text" id="cat-en-input" class="input" placeholder="e.g. Light Novel" required>
+                    </div>
+                    <div class="field">
+                        <label for="cat-vi-input">Vietnamese Label</label>
+                        <input type="text" id="cat-vi-input" class="input" placeholder="e.g. Light Novel">
+                    </div>
+                    <div class="field">
+                        <label for="cat-slug-input">Slug *</label>
+                        <input type="text" id="cat-slug-input" class="input mono" placeholder="e.g. light-novel" required>
+                    </div>
+                    <div class="cat-form-footer">
+                        <label class="cat-checkbox" id="cat-update-posts-wrap" style="display: none;">
+                            <input type="checkbox" id="cat-update-posts" checked>
+                            Also update slug in existing posts
+                        </label>
+                        <div style="display: flex; gap: 6px; margin-left: auto;">
+                            <button type="button" class="btn btn-sm" id="cat-cancel-edit" style="display: none;">Cancel</button>
+                            <button type="submit" class="btn btn-sm btn-primary" id="cat-submit-btn">+ Add Category</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="cat-manage-list" id="cat-manage-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Storage & R2 Gallery Modal -->
+    <div class="modal-backdrop" id="storage-modal" aria-hidden="true">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="storage-modal-title">
+            <div class="modal-header">
+                <h2 id="storage-modal-title">Image Storage (Cloudflare R2 / API)</h2>
+                <button type="button" class="btn btn-sm" id="storage-modal-close">Close</button>
+            </div>
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab active" data-st-tab="settings">Connection Settings</button>
+                <button type="button" class="modal-tab" data-st-tab="gallery">R2 Gallery</button>
+            </div>
+            <div class="modal-body" id="storage-tab-settings">
+                <div class="field">
+                    <label for="storage-provider">Storage Provider</label>
+                    <select id="storage-provider" class="input">
+                        <option value="r2">Cloudflare R2 (S3 API — Direct Upload)</option>
+                        <option value="custom">Custom Upload API (Cloudflare Worker / HTTP Endpoint)</option>
+                    </select>
+                </div>
+
+                <form id="storage-form" style="display: flex; flex-direction: column; gap: 14px;">
+                    <!-- R2 Fields -->
+                    <div id="r2-fields" class="storage-grid">
+                        <div class="field span-2">
+                            <label for="r2-endpoint">S3 API Endpoint or Account ID *</label>
+                            <input type="text" id="r2-endpoint" class="input mono" placeholder="https://<ACCOUNT_ID>.r2.cloudflarestorage.com">
+                        </div>
+                        <div class="field">
+                            <label for="r2-bucket">Bucket Name *</label>
+                            <input type="text" id="r2-bucket" class="input mono" placeholder="e.g. lunar-blog-images">
+                        </div>
+                        <div class="field">
+                            <label for="r2-prefix">Folder Prefix (optional)</label>
+                            <input type="text" id="r2-prefix" class="input mono" placeholder="uploads">
+                        </div>
+                        <div class="field">
+                            <label for="r2-access-key">Access Key ID *</label>
+                            <input type="text" id="r2-access-key" class="input mono" autocomplete="off" placeholder="R2 API Token Access Key ID">
+                        </div>
+                        <div class="field">
+                            <label for="r2-secret-key">
+                                <span>Secret Access Key *</span>
+                                <span id="r2-secret-hint" style="font-weight: 400; text-transform: none; color: var(--green);"></span>
+                            </label>
+                            <input type="password" id="r2-secret-key" class="input mono" autocomplete="new-password" placeholder="Paste R2 Secret Access Key">
+                        </div>
+                        <div class="field span-2">
+                            <label for="r2-public-url">Public Base URL * (used in Markdown &amp; thumbnails)</label>
+                            <input type="url" id="r2-public-url" class="input mono" placeholder="https://pub-xxxxxxxxxxxxxxxx.r2.dev  or  https://img.yourdomain.com">
+                        </div>
+                    </div>
+
+                    <!-- Custom API Fields -->
+                    <div id="custom-fields" class="storage-grid" style="display: none;">
+                        <div class="field span-2">
+                            <label for="custom-endpoint">Upload API Endpoint URL *</label>
+                            <input type="url" id="custom-endpoint" class="input mono" placeholder="https://upload.yourdomain.workers.dev/upload">
+                        </div>
+                        <div class="field span-2">
+                            <label for="custom-api-key">
+                                <span>API Key / Token (optional)</span>
+                                <span id="custom-key-hint" style="font-weight: 400; text-transform: none; color: var(--green);"></span>
+                            </label>
+                            <input type="password" id="custom-api-key" class="input mono" autocomplete="new-password" placeholder="Paste API key or Bearer token">
+                        </div>
+                        <div class="field">
+                            <label for="custom-header-name">Auth Header Name</label>
+                            <input type="text" id="custom-header-name" class="input mono" placeholder="Authorization">
+                        </div>
+                        <div class="field">
+                            <label for="custom-header-prefix">Header Value Prefix</label>
+                            <input type="text" id="custom-header-prefix" class="input mono" placeholder="Bearer ">
+                        </div>
+                        <div class="field">
+                            <label for="custom-field-name">Form File Field Name</label>
+                            <input type="text" id="custom-field-name" class="input mono" placeholder="file">
+                        </div>
+                        <div class="field">
+                            <label for="custom-url-path">Response JSON URL Path</label>
+                            <input type="text" id="custom-url-path" class="input mono" placeholder="url (or data.url)">
+                        </div>
+                    </div>
+
+                    <!-- Optimization Settings -->
+                    <div class="optimize-box">
+                        <div class="optimize-header">
+                            <label class="cat-checkbox" style="font-weight: 600; color: var(--text);">
+                                <input type="checkbox" id="opt-enabled" checked>
+                                Resize &amp; compress images before upload
+                            </label>
+                            <label class="cat-checkbox" id="opt-webp-wrap">
+                                <input type="checkbox" id="opt-webp" checked>
+                                Convert to WebP
+                            </label>
+                        </div>
+                        <div class="optimize-grid" id="opt-grid">
+                            <div class="field">
+                                <label for="opt-max-width">Post Max Width (px)</label>
+                                <input type="number" id="opt-max-width" class="input mono" min="0" max="4096" step="50" value="1600" title="0 = no resize">
+                            </div>
+                            <div class="field">
+                                <label for="opt-thumb-width">Thumbnail Max Width (px)</label>
+                                <input type="number" id="opt-thumb-width" class="input mono" min="0" max="2400" step="50" value="800" title="0 = no resize">
+                            </div>
+                            <div class="field">
+                                <label for="opt-quality">Quality (10–100%)</label>
+                                <input type="number" id="opt-quality" class="input mono" min="10" max="100" step="1" value="85">
+                            </div>
+                        </div>
+                        <span style="font-size: 11px; color: var(--text-muted);">Smaller images are never upscaled. Animated GIFs &amp; SVGs are uploaded untouched. Set width to 0 to skip resizing.</span>
+                    </div>
+
+                    <div id="storage-status-box" class="storage-status-box"></div>
+
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                        <span style="font-size: 11.5px; color: var(--text-muted);">Loaded from &amp; saved to <code>.env</code> (gitignored).</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn btn-sm" id="storage-test-btn">Test Connection</button>
+                            <button type="submit" class="btn btn-sm btn-primary" id="storage-save-btn">Save Settings</button>
+                        </div>
+                    </div>
+                </form>
+
+                <details class="r2-guide">
+                    <summary>How to get your Cloudflare R2 credentials (1 minute)</summary>
+                    <ol>
+                        <li>In Cloudflare Dashboard → <strong>R2 Object Storage</strong>, create a bucket (e.g. <code>lunar-blog</code>).</li>
+                        <li>Open your bucket → <strong>Settings</strong> → enable <strong>Public Development URL</strong> (<code>https://pub-....r2.dev</code>) or connect a Custom Domain, and paste it into <strong>Public Base URL</strong>.</li>
+                        <li>Go to <strong>R2 Overview</strong> → <strong>Manage R2 API Tokens</strong> → <strong>Create API Token</strong> with <strong>Object Read &amp; Write</strong> permission on your bucket.</li>
+                        <li>Copy the <strong>S3 Endpoint</strong>, <strong>Access Key ID</strong>, and <strong>Secret Access Key</strong> into the fields above, click <strong>Test Connection</strong>, then <strong>Save Settings</strong>.</li>
+                    </ol>
+                </details>
+            </div>
+
+            <div class="modal-body" id="storage-tab-gallery" style="display: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span id="gallery-count" style="font-size: 12.5px; color: var(--text-secondary);">Recent images in your R2 bucket</span>
+                    <div style="display: flex; gap: 6px;">
+                        <button type="button" class="btn btn-sm" id="gallery-upload-btn">+ Upload Image</button>
+                        <button type="button" class="btn btn-sm" id="gallery-refresh-btn">Refresh</button>
+                    </div>
+                </div>
+                <div id="gallery-grid" class="gallery-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module">
+        let markedParser = null;
+        try {
+            const mod = await import('https://cdn.jsdelivr.net/npm/marked@15/lib/marked.esm.js');
+            mod.marked.use({ breaks: true, gfm: true });
+            markedParser = mod.marked;
+        } catch {
+            console.warn('Marked CDN unavailable offline; falling back to plain text preview.');
+        }
+
+        const state = {
+            config: { title: 'Lunar Blog', categories: [] },
+            posts: [],
+            editingSlug: null,
+            selectedCategories: new Set(),
+            slugTouched: false,
+            dirty: false,
+            editingCategorySlug: null,
+            catSlugTouched: false
+        };
+
+        const els = {
+            blogTitle: document.getElementById('blog-title'),
+            statusPill: document.getElementById('status-pill'),
+            postList: document.getElementById('post-list'),
+            postFilter: document.getElementById('post-filter'),
+            title: document.getElementById('title-input'),
+            slug: document.getElementById('slug-input'),
+            slugHint: document.getElementById('slug-hint'),
+            datetime: document.getElementById('datetime-input'),
+            datetimePicker: document.getElementById('datetime-picker'),
+            thumbnail: document.getElementById('thumbnail-input'),
+            thumbPreview: document.getElementById('thumb-preview'),
+            summary: document.getElementById('summary-input'),
+            summaryCount: document.getElementById('summary-count'),
+            catChips: document.getElementById('cat-chips'),
+            content: document.getElementById('content-input'),
+            previewTitle: document.getElementById('preview-title'),
+            previewDatetime: document.getElementById('preview-datetime'),
+            previewCategories: document.getElementById('preview-categories'),
+            previewBody: document.getElementById('preview-body'),
+            wordCount: document.getElementById('word-count'),
+            panes: document.getElementById('panes'),
+            deleteBtn: document.getElementById('delete-btn'),
+            saveBtn: document.getElementById('save-btn'),
+            toast: document.getElementById('toast'),
+            catModal: document.getElementById('cat-modal'),
+            catForm: document.getElementById('cat-form'),
+            catEn: document.getElementById('cat-en-input'),
+            catVi: document.getElementById('cat-vi-input'),
+            catSlug: document.getElementById('cat-slug-input'),
+            catUpdatePostsWrap: document.getElementById('cat-update-posts-wrap'),
+            catUpdatePosts: document.getElementById('cat-update-posts'),
+            catCancelEdit: document.getElementById('cat-cancel-edit'),
+            catSubmitBtn: document.getElementById('cat-submit-btn'),
+            catManageList: document.getElementById('cat-manage-list')
+        };
+
+        function formatNow() {
+            const d = new Date();
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+        }
+
+        function slugify(text) {
+            return String(text || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/gi, 'd')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .slice(0, 70);
+        }
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            els.toast.textContent = msg;
+            els.toast.className = `toast visible ${type}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => els.toast.classList.remove('visible'), 3000);
+        }
+
+        function setDirty(flag) {
+            state.dirty = flag;
+            if (flag) {
+                els.statusPill.textContent = state.editingSlug ? `Editing · Unsaved` : 'New Post · Unsaved';
+                els.statusPill.className = 'status-pill dirty';
+            } else {
+                els.statusPill.textContent = state.editingSlug ? `Saved: ${state.editingSlug}.md` : 'New Post';
+                els.statusPill.className = state.editingSlug ? 'status-pill saved' : 'status-pill';
+            }
+        }
+
+        function syncPickerFromText() {
+            const val = els.datetime.value.trim();
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(val)) {
+                els.datetimePicker.value = val.replace(' ', 'T');
+            }
+        }
+
+        function updateAutoSlug() {
+            if (state.slugTouched || state.editingSlug) return;
+            const datePart = (els.datetime.value.trim().slice(0, 10) || formatNow().slice(0, 10));
+            const titleSlug = slugify(els.title.value);
+            els.slug.value = titleSlug ? `${datePart}-${titleSlug}` : '';
+        }
+
+        function updateThumbPreview() {
+            const url = els.thumbnail.value.trim();
+            if (!url) {
+                els.thumbPreview.textContent = 'Preview';
+                return;
+            }
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = 'Thumbnail';
+            img.onerror = () => { els.thumbPreview.textContent = 'Invalid'; };
+            els.thumbPreview.innerHTML = '';
+            els.thumbPreview.appendChild(img);
+        }
+
+        function renderCategories() {
+            els.catChips.innerHTML = '';
+            const knownSlugs = new Set(state.config.categories.map(c => c.slug));
+            const allChips = [
+                ...state.config.categories,
+                ...[...state.selectedCategories]
+                    .filter(slug => !knownSlugs.has(slug))
+                    .map(slug => ({ slug, label: `${slug} (unlisted)` }))
+            ];
+
+            for (const cat of allChips) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `cat-chip ${state.selectedCategories.has(cat.slug) ? 'selected' : ''}`;
+                btn.textContent = cat.label;
+                btn.title = cat.slug;
+                btn.addEventListener('click', () => {
+                    if (state.selectedCategories.has(cat.slug)) state.selectedCategories.delete(cat.slug);
+                    else state.selectedCategories.add(cat.slug);
+                    renderCategories();
+                    renderPreview();
+                    setDirty(true);
+                });
+                els.catChips.appendChild(btn);
+            }
+        }
+
+        function countPostsInCategory(slug) {
+            return state.posts.filter(p => Array.isArray(p.categories) && p.categories.includes(slug)).length;
+        }
+
+        function resetCategoryForm() {
+            state.editingCategorySlug = null;
+            state.catSlugTouched = false;
+            els.catEn.value = '';
+            els.catVi.value = '';
+            els.catSlug.value = '';
+            els.catUpdatePostsWrap.style.display = 'none';
+            els.catUpdatePosts.checked = true;
+            els.catCancelEdit.style.display = 'none';
+            els.catSubmitBtn.textContent = '+ Add Category';
+            renderCategoryManagerList();
+        }
+
+        function startEditCategory(cat) {
+            state.editingCategorySlug = cat.slug;
+            state.catSlugTouched = true;
+            els.catEn.value = cat.en || cat.label || '';
+            els.catVi.value = cat.vi || cat.labelVi || '';
+            els.catSlug.value = cat.slug;
+            els.catUpdatePostsWrap.style.display = 'inline-flex';
+            els.catUpdatePosts.checked = true;
+            els.catCancelEdit.style.display = 'inline-flex';
+            els.catSubmitBtn.textContent = 'Save Changes';
+            renderCategoryManagerList();
+            els.catEn.focus();
+        }
+
+        function renderCategoryManagerList() {
+            els.catManageList.innerHTML = '';
+            if (!state.config.categories.length) {
+                els.catManageList.innerHTML = '<div style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 16px;">No categories yet. Add one above.</div>';
+                return;
+            }
+
+            state.config.categories.forEach((cat, idx) => {
+                const count = countPostsInCategory(cat.slug);
+                const row = document.createElement('div');
+                row.className = `cat-row ${state.editingCategorySlug === cat.slug ? 'editing' : ''}`;
+                row.innerHTML = `
+                    <div class="cat-row-info">
+                        <div class="cat-row-labels"></div>
+                        <div class="cat-row-sub">
+                            <span class="cat-row-slug"></span>
+                            <span class="cat-count-badge">${count} post${count === 1 ? '' : 's'}</span>
+                        </div>
+                    </div>
+                    <div class="cat-row-actions">
+                        <button type="button" class="btn btn-sm" data-act="up" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                        <button type="button" class="btn btn-sm" data-act="down" title="Move down" ${idx === state.config.categories.length - 1 ? 'disabled' : ''}>↓</button>
+                        <button type="button" class="btn btn-sm" data-act="edit">Edit</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-act="delete">Delete</button>
+                    </div>
+                `;
+                const labelsEl = row.querySelector('.cat-row-labels');
+                labelsEl.textContent = cat.en || cat.label;
+                if (cat.vi && cat.vi !== cat.en) {
+                    const viSpan = document.createElement('span');
+                    viSpan.textContent = ` · ${cat.vi}`;
+                    labelsEl.appendChild(viSpan);
+                }
+                row.querySelector('.cat-row-slug').textContent = cat.slug;
+
+                row.querySelector('[data-act="up"]').addEventListener('click', () => moveCategory(idx, -1));
+                row.querySelector('[data-act="down"]').addEventListener('click', () => moveCategory(idx, 1));
+                row.querySelector('[data-act="edit"]').addEventListener('click', () => startEditCategory(cat));
+                row.querySelector('[data-act="delete"]').addEventListener('click', () => removeCategory(cat, count));
+                els.catManageList.appendChild(row);
+            });
+        }
+
+        function openCategoryModal() {
+            resetCategoryForm();
+            els.catModal.classList.add('open');
+            els.catModal.setAttribute('aria-hidden', 'false');
+            els.catEn.focus();
+        }
+
+        function closeCategoryModal() {
+            els.catModal.classList.remove('open');
+            els.catModal.setAttribute('aria-hidden', 'true');
+        }
+
+        async function moveCategory(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.config.categories.length) return;
+            const order = state.config.categories.map(c => c.slug);
+            [order[index], order[target]] = [order[target], order[index]];
+
+            const res = await fetch('/api/categories', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ order })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Failed to reorder categories', 'error');
+                return;
+            }
+            state.config.categories = data.categories;
+            renderCategories();
+            renderCategoryManagerList();
+            showToast('Updated category order');
+        }
+
+        async function removeCategory(cat, postCount) {
+            let stripFromPosts = false;
+            if (postCount > 0) {
+                const ok = confirm(`Delete category "${cat.label}" (${cat.slug})?\n\n${postCount} post(s) currently use it. Click OK to delete it from the blog categories.`);
+                if (!ok) return;
+                stripFromPosts = confirm(`Also remove "${cat.slug}" from those ${postCount} post file(s) and rebuild posts.json?`);
+            } else if (!confirm(`Delete category "${cat.label}" (${cat.slug})?`)) {
+                return;
+            }
+
+            const res = await fetch(`/api/categories/${encodeURIComponent(cat.slug)}?stripFromPosts=${stripFromPosts}`, {
+                method: 'DELETE'
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Failed to delete category', 'error');
+                return;
+            }
+
+            state.config.categories = data.categories;
+            if (stripFromPosts) state.selectedCategories.delete(cat.slug);
+            if (data.posts) {
+                state.posts = data.posts;
+                renderPostList();
+            }
+            if (state.editingCategorySlug === cat.slug) resetCategoryForm();
+            renderCategories();
+            renderCategoryManagerList();
+            renderPreview();
+            const extra = data.updatedPostsCount ? ` & updated ${data.updatedPostsCount} post(s)` : '';
+            showToast(`Deleted category "${cat.slug}"${extra}`);
+        }
+
+        function renderPostList() {
+            const q = els.postFilter.value.trim().toLowerCase();
+            const filtered = state.posts.filter(p =>
+                !q || p.title.toLowerCase().includes(q) || p.file.toLowerCase().includes(q)
+            );
+            els.postList.innerHTML = '';
+            for (const post of filtered) {
+                const item = document.createElement('div');
+                item.className = `post-item ${state.editingSlug === post.file ? 'active' : ''}`;
+                item.innerHTML = `
+                    <div class="post-item-title"></div>
+                    <div class="post-item-meta"></div>
+                `;
+                item.querySelector('.post-item-title').textContent = post.title;
+                item.querySelector('.post-item-meta').textContent = post.datetime;
+                item.addEventListener('click', () => loadPost(post.file));
+                els.postList.appendChild(item);
+            }
+        }
+
+        function renderPreview() {
+            els.previewTitle.textContent = els.title.value.trim() || 'Untitled Post';
+            els.previewDatetime.textContent = els.datetime.value.trim();
+            const catLabels = [...state.selectedCategories].map(slug => {
+                const found = state.config.categories.find(c => c.slug === slug);
+                return found ? found.label : slug;
+            });
+            els.previewCategories.textContent = catLabels.length ? `· ${catLabels.join(', ')}` : '';
+
+            const md = els.content.value;
+            const words = md.trim() ? md.trim().split(/\s+/).length : 0;
+            els.wordCount.textContent = `${words} word${words === 1 ? '' : 's'}`;
+            els.summaryCount.textContent = `${els.summary.value.length} chars`;
+
+            if (markedParser) {
+                els.previewBody.innerHTML = markedParser.parse(md);
+            } else {
+                els.previewBody.textContent = md;
+            }
+        }
+
+        function resetForm() {
+            if (state.dirty && !confirm('You have unsaved changes. Discard them?')) return;
+            state.editingSlug = null;
+            state.slugTouched = false;
+            state.selectedCategories.clear();
+            els.title.value = '';
+            els.slug.value = '';
+            els.slugHint.textContent = 'auto-synced';
+            els.datetime.value = formatNow();
+            syncPickerFromText();
+            els.thumbnail.value = '';
+            els.summary.value = '';
+            els.content.value = '';
+            els.deleteBtn.style.display = 'none';
+            updateThumbPreview();
+            renderCategories();
+            renderPostList();
+            renderPreview();
+            setDirty(false);
+            els.title.focus();
+        }
+
+        async function loadPost(slug) {
+            if (state.dirty && !confirm('You have unsaved changes. Discard them?')) return;
+            const res = await fetch(`/api/posts/${encodeURIComponent(slug)}`);
+            if (!res.ok) {
+                showToast('Failed to load post', 'error');
+                return;
+            }
+            const post = await res.json();
+            state.editingSlug = post.file;
+            state.slugTouched = true;
+            state.selectedCategories = new Set(post.categories || []);
+            els.title.value = post.title;
+            els.slug.value = post.file;
+            els.slugHint.textContent = 'editing existing';
+            els.datetime.value = post.datetime;
+            syncPickerFromText();
+            els.thumbnail.value = post.thumbnail;
+            els.summary.value = post.summary;
+            els.content.value = post.content;
+            els.deleteBtn.style.display = 'inline-flex';
+            updateThumbPreview();
+            renderCategories();
+            renderPostList();
+            renderPreview();
+            setDirty(false);
+        }
+
+        async function savePost() {
+            const payload = {
+                originalSlug: state.editingSlug,
+                slug: els.slug.value.trim(),
+                title: els.title.value.trim(),
+                datetime: els.datetime.value.trim(),
+                thumbnail: els.thumbnail.value.trim(),
+                summary: els.summary.value.trim(),
+                categories: [...state.selectedCategories],
+                content: els.content.value
+            };
+
+            if (!payload.title) { showToast('Title is required.', 'error'); els.title.focus(); return; }
+            if (!payload.slug) { showToast('Filename slug is required.', 'error'); els.slug.focus(); return; }
+
+            els.saveBtn.disabled = true;
+            try {
+                const res = await fetch('/api/posts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.error || 'Failed to save post', 'error');
+                    return;
+                }
+                state.editingSlug = data.file;
+                state.slugTouched = true;
+                state.posts = data.posts;
+                els.slug.value = data.file;
+                els.datetime.value = data.datetime;
+                syncPickerFromText();
+                els.deleteBtn.style.display = 'inline-flex';
+                renderPostList();
+                setDirty(false);
+                showToast(`Saved posts/${data.file}.md & updated posts.json (${data.postsCount} posts)`);
+            } finally {
+                els.saveBtn.disabled = false;
+            }
+        }
+
+        async function deletePost() {
+            if (!state.editingSlug) return;
+            if (!confirm(`Delete "posts/${state.editingSlug}.md" permanently?`)) return;
+            const res = await fetch(`/api/posts/${encodeURIComponent(state.editingSlug)}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Failed to delete post', 'error');
+                return;
+            }
+            state.posts = data.posts;
+            state.dirty = false;
+            showToast(`Deleted post & updated posts.json (${data.postsCount} posts)`);
+            resetForm();
+        }
+
+        function insertMarkdown(type) {
+            const ta = els.content;
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            const sel = ta.value.slice(start, end);
+            const map = {
+                h2: [`## ${sel || 'Heading'}`, 3],
+                h3: [`### ${sel || 'Subheading'}`, 4],
+                bold: [`**${sel || 'bold text'}**`, 2],
+                italic: [`*${sel || 'italic text'}*`, 1],
+                link: [`[${sel || 'link text'}](https://)`, 1],
+                image: [`![${sel || 'alt text'}](https://)`, 2],
+                quote: [`> ${sel || 'Quote'}`, 2],
+                code: [`\`\`\`js\n${sel || '// code'}\n\`\`\``, 6],
+                hr: [`\n---\n`, 5]
+            };
+            const [snippet, offset] = map[type] || ['', 0];
+            ta.setRangeText(snippet, start, end, 'end');
+            if (!sel) ta.setSelectionRange(start + offset, start + snippet.length - (type === 'bold' ? 2 : type === 'italic' ? 1 : 0));
+            ta.focus();
+            renderPreview();
+            setDirty(true);
+        }
+
+        // Event bindings
+        els.title.addEventListener('input', () => { updateAutoSlug(); renderPreview(); setDirty(true); });
+        els.slug.addEventListener('input', () => { state.slugTouched = true; els.slugHint.textContent = 'manual'; setDirty(true); });
+        els.datetime.addEventListener('input', () => { syncPickerFromText(); updateAutoSlug(); renderPreview(); setDirty(true); });
+        document.getElementById('datetime-picker-btn').addEventListener('click', () => {
+            syncPickerFromText();
+            if (typeof els.datetimePicker.showPicker === 'function') {
+                els.datetimePicker.showPicker();
+            } else {
+                els.datetimePicker.focus();
+                els.datetimePicker.click();
+            }
+        });
+        els.datetimePicker.addEventListener('change', () => {
+            if (!els.datetimePicker.value) return;
+            const val = els.datetimePicker.value.replace('T', ' ');
+            els.datetime.value = val.length === 16 ? `${val}:00` : val.slice(0, 19);
+            updateAutoSlug();
+            renderPreview();
+            setDirty(true);
+        });
+        document.getElementById('now-btn').addEventListener('click', () => {
+            els.datetime.value = formatNow();
+            syncPickerFromText();
+            updateAutoSlug();
+            renderPreview();
+            setDirty(true);
+        });
+        els.thumbnail.addEventListener('input', () => { updateThumbPreview(); setDirty(true); });
+        els.summary.addEventListener('input', () => { renderPreview(); setDirty(true); });
+        els.content.addEventListener('input', () => { renderPreview(); setDirty(true); });
+        els.postFilter.addEventListener('input', renderPostList);
+
+        document.getElementById('new-post-btn').addEventListener('click', resetForm);
+        els.saveBtn.addEventListener('click', savePost);
+        els.deleteBtn.addEventListener('click', deletePost);
+        document.getElementById('rebuild-btn').addEventListener('click', async () => {
+            const res = await fetch('/api/rebuild', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                state.posts = data.posts;
+                renderPostList();
+                showToast(`Rebuilt public/posts.json (${data.postsCount} posts)`);
+            }
+        });
+        document.getElementById('theme-btn').addEventListener('click', () => {
+            const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+        });
+
+        document.querySelectorAll('[data-md]').forEach(btn => {
+            btn.addEventListener('click', () => insertMarkdown(btn.getAttribute('data-md')));
+        });
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-mode');
+                document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
+                els.panes.className = `panes ${mode === 'split' ? '' : `mode-${mode}`}`;
+            });
+        });
+
+        // Category Manager bindings
+        document.getElementById('manage-cats-btn').addEventListener('click', openCategoryModal);
+        document.getElementById('manage-cats-top-btn').addEventListener('click', openCategoryModal);
+        document.getElementById('cat-modal-close').addEventListener('click', closeCategoryModal);
+        els.catModal.addEventListener('click', e => { if (e.target === els.catModal) closeCategoryModal(); });
+        els.catCancelEdit.addEventListener('click', resetCategoryForm);
+
+        els.catEn.addEventListener('input', () => {
+            if (!state.catSlugTouched && !state.editingCategorySlug) {
+                els.catSlug.value = slugify(els.catEn.value);
+            }
+        });
+        els.catSlug.addEventListener('input', () => { state.catSlugTouched = true; });
+
+        els.catForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const en = els.catEn.value.trim();
+            const vi = els.catVi.value.trim() || en;
+            const slug = slugify(els.catSlug.value.trim() || en);
+
+            if (!en || !slug) {
+                showToast('English label and slug are required.', 'error');
+                return;
+            }
+
+            const isEdit = Boolean(state.editingCategorySlug);
+            const url = isEdit
+                ? `/api/categories/${encodeURIComponent(state.editingCategorySlug)}`
+                : '/api/categories';
+            const method = isEdit ? 'PUT' : 'POST';
+            const body = isEdit
+                ? { slug, en, vi, updatePosts: els.catUpdatePosts.checked }
+                : { slug, en, vi };
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Failed to save category', 'error');
+                return;
+            }
+
+            state.config.categories = data.categories;
+            if (isEdit && data.oldSlug !== data.newSlug && state.selectedCategories.has(data.oldSlug)) {
+                state.selectedCategories.delete(data.oldSlug);
+                state.selectedCategories.add(data.newSlug);
+            }
+            if (data.posts) {
+                state.posts = data.posts;
+                renderPostList();
+            }
+
+            resetCategoryForm();
+            renderCategories();
+            renderPreview();
+
+            if (isEdit) {
+                const extra = data.updatedPostsCount ? ` & migrated ${data.updatedPostsCount} post(s)` : '';
+                showToast(`Updated category "${data.newSlug}"${extra}`);
+            } else {
+                showToast(`Added category "${en}" (${slug})`);
+            }
+        });
+
+        // ===== Image Storage (Cloudflare R2 / Custom API) & Uploads =====
+        const stEls = {
+            modal: document.getElementById('storage-modal'),
+            dot: document.getElementById('storage-dot'),
+            provider: document.getElementById('storage-provider'),
+            r2Fields: document.getElementById('r2-fields'),
+            customFields: document.getElementById('custom-fields'),
+            r2Endpoint: document.getElementById('r2-endpoint'),
+            r2Bucket: document.getElementById('r2-bucket'),
+            r2Prefix: document.getElementById('r2-prefix'),
+            r2AccessKey: document.getElementById('r2-access-key'),
+            r2SecretKey: document.getElementById('r2-secret-key'),
+            r2SecretHint: document.getElementById('r2-secret-hint'),
+            r2PublicUrl: document.getElementById('r2-public-url'),
+            customEndpoint: document.getElementById('custom-endpoint'),
+            customApiKey: document.getElementById('custom-api-key'),
+            customKeyHint: document.getElementById('custom-key-hint'),
+            customHeaderName: document.getElementById('custom-header-name'),
+            customHeaderPrefix: document.getElementById('custom-header-prefix'),
+            customFieldName: document.getElementById('custom-field-name'),
+            customUrlPath: document.getElementById('custom-url-path'),
+            statusBox: document.getElementById('storage-status-box'),
+            testBtn: document.getElementById('storage-test-btn'),
+            saveBtn: document.getElementById('storage-save-btn'),
+            tabSettings: document.getElementById('storage-tab-settings'),
+            tabGallery: document.getElementById('storage-tab-gallery'),
+            galleryGrid: document.getElementById('gallery-grid'),
+            galleryCount: document.getElementById('gallery-count'),
+            thumbUploadBtn: document.getElementById('thumb-upload-btn'),
+            thumbFileInput: document.getElementById('thumb-file-input'),
+            contentUploadBtn: document.getElementById('content-upload-btn'),
+            contentFileInput: document.getElementById('content-file-input'),
+            optEnabled: document.getElementById('opt-enabled'),
+            optWebp: document.getElementById('opt-webp'),
+            optWebpWrap: document.getElementById('opt-webp-wrap'),
+            optGrid: document.getElementById('opt-grid'),
+            optMaxWidth: document.getElementById('opt-max-width'),
+            optThumbWidth: document.getElementById('opt-thumb-width'),
+            optQuality: document.getElementById('opt-quality')
+        };
+
+        let storageInfo = {
+            provider: 'r2',
+            configured: false,
+            r2: {},
+            custom: {},
+            optimize: { enabled: true, maxWidth: 1600, thumbMaxWidth: 800, quality: 85, convertToWebp: true }
+        };
+
+        function syncOptimizeFields() {
+            const on = stEls.optEnabled.checked;
+            stEls.optGrid.classList.toggle('disabled', !on);
+            stEls.optWebp.disabled = !on;
+            stEls.optWebpWrap.style.opacity = on ? '1' : '0.45';
+        }
+
+        function syncStorageIndicator() {
+            stEls.dot.classList.toggle('connected', Boolean(storageInfo?.configured));
+        }
+
+        function syncProviderFields() {
+            const isCustom = stEls.provider.value === 'custom';
+            stEls.r2Fields.style.display = isCustom ? 'none' : 'grid';
+            stEls.customFields.style.display = isCustom ? 'grid' : 'none';
+        }
+
+        function populateStorageForm(cfg) {
+            storageInfo = cfg || storageInfo;
+            syncStorageIndicator();
+            stEls.provider.value = cfg.provider === 'custom' ? 'custom' : 'r2';
+            syncProviderFields();
+
+            stEls.r2Endpoint.value = cfg.r2?.endpoint || '';
+            stEls.r2Bucket.value = cfg.r2?.bucket || '';
+            stEls.r2Prefix.value = cfg.r2?.prefix ?? 'uploads';
+            stEls.r2AccessKey.value = cfg.r2?.accessKeyId || '';
+            stEls.r2SecretKey.value = '';
+            stEls.r2SecretHint.textContent = cfg.r2?.hasSecret ? 'Saved (leave blank to keep)' : '';
+            stEls.r2PublicUrl.value = cfg.r2?.publicUrl || '';
+
+            stEls.customEndpoint.value = cfg.custom?.endpoint || '';
+            stEls.customApiKey.value = '';
+            stEls.customKeyHint.textContent = cfg.custom?.hasApiKey ? 'Saved (leave blank to keep)' : '';
+            stEls.customHeaderName.value = cfg.custom?.headerName || 'Authorization';
+            stEls.customHeaderPrefix.value = cfg.custom?.headerPrefix ?? 'Bearer ';
+            stEls.customFieldName.value = cfg.custom?.fieldName || 'file';
+            stEls.customUrlPath.value = cfg.custom?.responseUrlPath || 'url';
+
+            const opt = cfg.optimize || {};
+            stEls.optEnabled.checked = opt.enabled !== false;
+            stEls.optWebp.checked = opt.convertToWebp !== false;
+            stEls.optMaxWidth.value = opt.maxWidth ?? 1600;
+            stEls.optThumbWidth.value = opt.thumbMaxWidth ?? 800;
+            stEls.optQuality.value = opt.quality ?? 85;
+            syncOptimizeFields();
+        }
+
+        function readStorageFormPayload() {
+            return {
+                provider: stEls.provider.value,
+                r2: {
+                    endpoint: stEls.r2Endpoint.value.trim(),
+                    bucket: stEls.r2Bucket.value.trim(),
+                    prefix: stEls.r2Prefix.value.trim(),
+                    accessKeyId: stEls.r2AccessKey.value.trim(),
+                    secretAccessKey: stEls.r2SecretKey.value.trim(),
+                    publicUrl: stEls.r2PublicUrl.value.trim()
+                },
+                custom: {
+                    endpoint: stEls.customEndpoint.value.trim(),
+                    apiKey: stEls.customApiKey.value.trim(),
+                    headerName: stEls.customHeaderName.value.trim(),
+                    headerPrefix: stEls.customHeaderPrefix.value,
+                    fieldName: stEls.customFieldName.value.trim(),
+                    responseUrlPath: stEls.customUrlPath.value.trim()
+                },
+                optimize: {
+                    enabled: stEls.optEnabled.checked,
+                    convertToWebp: stEls.optWebp.checked,
+                    maxWidth: Number(stEls.optMaxWidth.value) || 0,
+                    thumbMaxWidth: Number(stEls.optThumbWidth.value) || 0,
+                    quality: Number(stEls.optQuality.value) || 85
+                }
+            };
+        }
+
+        function setStorageStatus(msg, type = '') {
+            stEls.statusBox.textContent = msg;
+            stEls.statusBox.className = `storage-status-box ${type}`;
+        }
+
+        function switchStorageTab(tabName) {
+            document.querySelectorAll('[data-st-tab]').forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-st-tab') === tabName);
+            });
+            stEls.tabSettings.style.display = tabName === 'settings' ? 'flex' : 'none';
+            stEls.tabGallery.style.display = tabName === 'gallery' ? 'flex' : 'none';
+            if (tabName === 'gallery') loadGallery();
+        }
+
+        async function openStorageModal(initialTab = 'settings') {
+            setStorageStatus('', '');
+            const res = await fetch('/api/storage/config');
+            if (res.ok) populateStorageForm(await res.json());
+            stEls.modal.classList.add('open');
+            stEls.modal.setAttribute('aria-hidden', 'false');
+            switchStorageTab(initialTab);
+        }
+
+        function closeStorageModal() {
+            stEls.modal.classList.remove('open');
+            stEls.modal.setAttribute('aria-hidden', 'true');
+        }
+
+        function insertTextAtCursor(text) {
+            const ta = els.content;
+            const start = ta.selectionStart ?? ta.value.length;
+            const end = ta.selectionEnd ?? ta.value.length;
+            ta.setRangeText(text, start, end, 'end');
+            ta.focus();
+            renderPreview();
+            setDirty(true);
+        }
+
+        async function decodeImageForCanvas(file) {
+            if (typeof createImageBitmap === 'function') {
+                try {
+                    const bmp = await createImageBitmap(file);
+                    return { source: bmp, width: bmp.width, height: bmp.height, cleanup: () => bmp.close() };
+                } catch {
+                    // Fallback to HTMLImageElement below
+                }
+            }
+            return new Promise((resolve, reject) => {
+                const objUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => resolve({
+                    source: img,
+                    width: img.naturalWidth,
+                    height: img.naturalHeight,
+                    cleanup: () => URL.revokeObjectURL(objUrl)
+                });
+                img.onerror = () => {
+                    URL.revokeObjectURL(objUrl);
+                    reject(new Error('Failed to decode image'));
+                };
+                img.src = objUrl;
+            });
+        }
+
+        async function optimizeImageFile(file, { isThumbnail = false } = {}) {
+            const opt = storageInfo?.optimize || { enabled: true, maxWidth: 1600, thumbMaxWidth: 800, quality: 85, convertToWebp: true };
+            const mime = (file.type || '').toLowerCase();
+
+            // Skip if disabled or non-raster / animated format
+            if (!opt.enabled || !mime.startsWith('image/') || mime === 'image/gif' || mime === 'image/svg+xml') {
+                return { file, originalSize: file.size, optimizedSize: file.size };
+            }
+
+            let decoded;
+            try {
+                decoded = await decodeImageForCanvas(file);
+            } catch {
+                return { file, originalSize: file.size, optimizedSize: file.size };
+            }
+
+            try {
+                const { source, width, height } = decoded;
+                const limit = isThumbnail ? (opt.thumbMaxWidth ?? 800) : (opt.maxWidth ?? 1600);
+                const needsResize = limit > 0 && width > limit;
+                const targetW = needsResize ? limit : width;
+                const targetH = needsResize ? Math.max(1, Math.round(height * (limit / width))) : height;
+
+                const wantsWebp = opt.convertToWebp !== false;
+                const outputMime = wantsWebp
+                    ? 'image/webp'
+                    : (mime === 'image/jpeg' || mime === 'image/webp' ? mime : 'image/png');
+                const needsConvert = outputMime !== mime;
+
+                // Avoid re-encoding untouched PNGs (Canvas PNG often inflates file size)
+                if (!needsResize && !needsConvert && outputMime === 'image/png') {
+                    return { file, originalSize: file.size, optimizedSize: file.size };
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(source, 0, 0, targetW, targetH);
+
+                const quality = Math.max(0.1, Math.min(1, (opt.quality || 85) / 100));
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, outputMime, quality));
+                if (!blob) {
+                    return { file, originalSize: file.size, optimizedSize: file.size };
+                }
+
+                // If not resized and output ended up larger than original, keep original
+                if (!needsResize && blob.size >= file.size) {
+                    return { file, originalSize: file.size, optimizedSize: file.size };
+                }
+
+                const ext = outputMime === 'image/webp' ? '.webp' : (outputMime === 'image/jpeg' ? '.jpg' : '.png');
+                const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
+                const outFile = new File([blob], `${baseName}${ext}`, { type: outputMime });
+                return { file: outFile, originalSize: file.size, optimizedSize: outFile.size };
+            } finally {
+                decoded.cleanup();
+            }
+        }
+
+        function formatSavings(origBytes, finalBytes) {
+            if (!origBytes || finalBytes >= origBytes) return formatBytes(finalBytes);
+            const pct = Math.round(((origBytes - finalBytes) / origBytes) * 100);
+            return `${formatBytes(origBytes)} → ${formatBytes(finalBytes)}, -${pct}%`;
+        }
+
+        function notifyUnconfigured() {
+            const missing = storageInfo?.missingFields || [];
+            const msg = missing.length
+                ? `Missing in Image Storage: ${missing.join(', ')}`
+                : 'Please connect your Cloudflare R2 / Image API first.';
+            showToast(msg, 'error');
+            openStorageModal('settings').then(() => {
+                if (missing.length) setStorageStatus(`Almost ready! Please fill in: ${missing.join(', ')}`, 'err');
+            });
+        }
+
+        async function uploadSingleFile(file, { isThumbnail = false } = {}) {
+            if (!storageInfo?.configured) {
+                notifyUnconfigured();
+                return null;
+            }
+            const { file: readyFile, originalSize, optimizedSize } = await optimizeImageFile(file, { isThumbnail });
+            const res = await fetch('/api/upload', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': readyFile.type || 'application/octet-stream',
+                    'X-File-Name': encodeURIComponent(readyFile.name || 'image.webp')
+                },
+                body: readyFile
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || 'Upload failed');
+            }
+            return { ...data, originalSize, optimizedSize };
+        }
+
+        async function uploadFilesToContent(fileList) {
+            const imageFiles = [...fileList].filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(f.name));
+            if (!imageFiles.length) return;
+            if (!storageInfo?.configured) {
+                notifyUnconfigured();
+                return;
+            }
+
+            stEls.contentUploadBtn.disabled = true;
+            const origText = stEls.contentUploadBtn.textContent;
+            const markdownLines = [];
+            let totalOrig = 0;
+            let totalFinal = 0;
+            try {
+                for (let i = 0; i < imageFiles.length; i++) {
+                    stEls.contentUploadBtn.textContent = `Uploading ${i + 1}/${imageFiles.length}...`;
+                    const uploaded = await uploadSingleFile(imageFiles[i], { isThumbnail: false });
+                    if (uploaded?.url) {
+                        markdownLines.push(`![](${uploaded.url})`);
+                        totalOrig += uploaded.originalSize || 0;
+                        totalFinal += uploaded.optimizedSize || 0;
+                    }
+                }
+                if (markdownLines.length) {
+                    const ta = els.content;
+                    const prefix = (ta.selectionStart > 0 && ta.value[ta.selectionStart - 1] !== '\n') ? '\n' : '';
+                    insertTextAtCursor(`${prefix}${markdownLines.join('\n')}\n`);
+                    showToast(`Uploaded ${markdownLines.length} image${markdownLines.length === 1 ? '' : 's'}! (${formatSavings(totalOrig, totalFinal)})`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Image upload failed', 'error');
+            } finally {
+                stEls.contentUploadBtn.textContent = origText;
+                stEls.contentUploadBtn.disabled = false;
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        async function loadGallery() {
+            stEls.galleryGrid.innerHTML = '<div style="color: var(--text-muted); grid-column: 1 / -1; padding: 20px; text-align: center;">Loading images from R2...</div>';
+            try {
+                const res = await fetch('/api/storage/images');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to load gallery');
+                if (!data.supported) {
+                    stEls.galleryCount.textContent = 'Gallery browsing is available when using Cloudflare R2.';
+                    stEls.galleryGrid.innerHTML = '';
+                    return;
+                }
+                const images = data.images || [];
+                stEls.galleryCount.textContent = `${images.length} image${images.length === 1 ? '' : 's'} in bucket`;
+                if (!images.length) {
+                    stEls.galleryGrid.innerHTML = '<div style="color: var(--text-muted); grid-column: 1 / -1; padding: 20px; text-align: center;">No uploaded images found yet.</div>';
+                    return;
+                }
+                stEls.galleryGrid.innerHTML = '';
+                for (const img of images) {
+                    const card = document.createElement('div');
+                    card.className = 'gallery-card';
+                    const shortName = img.key.split('/').pop();
+                    card.innerHTML = `
+                        <div class="gallery-thumb"><img loading="lazy" alt=""></div>
+                        <div class="gallery-info">
+                            <div class="gallery-name" title=""></div>
+                            <div style="font-size: 10.5px; color: var(--text-muted);">${formatBytes(img.size)}</div>
+                            <div class="gallery-actions">
+                                <button type="button" class="btn" data-g="insert">Insert</button>
+                                <button type="button" class="btn" data-g="thumb">Set Thumb</button>
+                                <button type="button" class="btn" data-g="copy">Copy URL</button>
+                                <button type="button" class="btn btn-danger" data-g="delete">Delete</button>
+                            </div>
+                        </div>
+                    `;
+                    card.querySelector('img').src = img.url;
+                    const nameEl = card.querySelector('.gallery-name');
+                    nameEl.textContent = shortName;
+                    nameEl.title = img.key;
+
+                    card.querySelector('[data-g="insert"]').addEventListener('click', () => {
+                        insertTextAtCursor(`![](${img.url})\n`);
+                        closeStorageModal();
+                        showToast('Inserted image into Markdown');
+                    });
+                    card.querySelector('[data-g="thumb"]').addEventListener('click', () => {
+                        els.thumbnail.value = img.url;
+                        updateThumbPreview();
+                        setDirty(true);
+                        closeStorageModal();
+                        showToast('Set as post thumbnail');
+                    });
+                    card.querySelector('[data-g="copy"]').addEventListener('click', async () => {
+                        await navigator.clipboard.writeText(img.url);
+                        showToast('Copied image URL');
+                    });
+                    card.querySelector('[data-g="delete"]').addEventListener('click', async () => {
+                        if (!confirm(`Delete "${img.key}" from Cloudflare R2 permanently?`)) return;
+                        const delRes = await fetch(`/api/storage/images?key=${encodeURIComponent(img.key)}`, { method: 'DELETE' });
+                        const delData = await delRes.json();
+                        if (!delRes.ok) {
+                            showToast(delData.error || 'Delete failed', 'error');
+                            return;
+                        }
+                        showToast('Deleted image from R2');
+                        loadGallery();
+                    });
+                    stEls.galleryGrid.appendChild(card);
+                }
+            } catch (err) {
+                stEls.galleryCount.textContent = 'Could not load R2 gallery';
+                stEls.galleryGrid.innerHTML = `<div style="color: #ff8c8c; grid-column: 1 / -1; padding: 16px;">${err.message}</div>`;
+            }
+        }
+
+        // Storage Modal Events
+        document.getElementById('storage-top-btn').addEventListener('click', () => openStorageModal('settings'));
+        document.getElementById('open-gallery-btn').addEventListener('click', () => openStorageModal('gallery'));
+        document.getElementById('storage-modal-close').addEventListener('click', closeStorageModal);
+        stEls.modal.addEventListener('click', e => { if (e.target === stEls.modal) closeStorageModal(); });
+        stEls.provider.addEventListener('change', syncProviderFields);
+        stEls.optEnabled.addEventListener('change', syncOptimizeFields);
+        document.querySelectorAll('[data-st-tab]').forEach(btn => {
+            btn.addEventListener('click', () => switchStorageTab(btn.getAttribute('data-st-tab')));
+        });
+
+        stEls.testBtn.addEventListener('click', async () => {
+            stEls.testBtn.disabled = true;
+            setStorageStatus('Testing connection...', '');
+            try {
+                const res = await fetch('/api/storage/test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(readStorageFormPayload())
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) setStorageStatus(data.message, 'ok');
+                else setStorageStatus(data.error || 'Connection test failed', 'err');
+            } catch (err) {
+                setStorageStatus(err.message || 'Connection test failed', 'err');
+            } finally {
+                stEls.testBtn.disabled = false;
+            }
+        });
+
+        document.getElementById('storage-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            stEls.saveBtn.disabled = true;
+            try {
+                const res = await fetch('/api/storage/config', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(readStorageFormPayload())
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    setStorageStatus(data.error || 'Failed to save settings', 'err');
+                    return;
+                }
+                populateStorageForm(data.storage);
+                if (data.storage.configured) {
+                    setStorageStatus('Settings saved to .env! Ready to upload.', 'ok');
+                    showToast('Image storage settings saved');
+                } else {
+                    const missing = (data.storage.missingFields || []).join(', ');
+                    setStorageStatus(`Saved, but uploads are disabled until you fill in: ${missing}`, 'err');
+                    showToast(`Missing: ${missing}`, 'error');
+                }
+            } finally {
+                stEls.saveBtn.disabled = false;
+            }
+        });
+
+        document.getElementById('gallery-refresh-btn').addEventListener('click', loadGallery);
+        document.getElementById('gallery-upload-btn').addEventListener('click', () => {
+            stEls.contentFileInput.dataset.fromGallery = '1';
+            stEls.contentFileInput.click();
+        });
+
+        // Thumbnail Upload
+        stEls.thumbUploadBtn.addEventListener('click', () => {
+            if (!storageInfo?.configured) {
+                notifyUnconfigured();
+                return;
+            }
+            stEls.thumbFileInput.value = '';
+            stEls.thumbFileInput.click();
+        });
+        stEls.thumbFileInput.addEventListener('change', async () => {
+            const file = stEls.thumbFileInput.files?.[0];
+            if (!file) return;
+            stEls.thumbUploadBtn.disabled = true;
+            const prev = stEls.thumbUploadBtn.textContent;
+            stEls.thumbUploadBtn.textContent = 'Uploading...';
+            try {
+                const uploaded = await uploadSingleFile(file, { isThumbnail: true });
+                if (uploaded?.url) {
+                    els.thumbnail.value = uploaded.url;
+                    updateThumbPreview();
+                    setDirty(true);
+                    showToast(`Thumbnail uploaded! (${formatSavings(uploaded.originalSize, uploaded.optimizedSize)})`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Thumbnail upload failed', 'error');
+            } finally {
+                stEls.thumbUploadBtn.textContent = prev;
+                stEls.thumbUploadBtn.disabled = false;
+            }
+        });
+
+        // Markdown Toolbar Upload + Paste + Drag & Drop
+        stEls.contentUploadBtn.addEventListener('click', () => {
+            if (!storageInfo?.configured) {
+                notifyUnconfigured();
+                return;
+            }
+            delete stEls.contentFileInput.dataset.fromGallery;
+            stEls.contentFileInput.value = '';
+            stEls.contentFileInput.click();
+        });
+        stEls.contentFileInput.addEventListener('change', async () => {
+            const files = stEls.contentFileInput.files;
+            if (!files?.length) return;
+            const fromGallery = stEls.contentFileInput.dataset.fromGallery === '1';
+            delete stEls.contentFileInput.dataset.fromGallery;
+            if (fromGallery) {
+                try {
+                    let totalOrig = 0;
+                    let totalFinal = 0;
+                    for (const f of files) {
+                        const up = await uploadSingleFile(f, { isThumbnail: false });
+                        totalOrig += up?.originalSize || 0;
+                        totalFinal += up?.optimizedSize || 0;
+                    }
+                    showToast(`Uploaded ${files.length} image${files.length === 1 ? '' : 's'} to R2! (${formatSavings(totalOrig, totalFinal)})`);
+                    loadGallery();
+                } catch (err) {
+                    showToast(err.message || 'Upload failed', 'error');
+                }
+            } else {
+                await uploadFilesToContent(files);
+            }
+        });
+
+        els.content.addEventListener('paste', async (e) => {
+            const items = [...(e.clipboardData?.items || [])];
+            const imgFiles = items
+                .filter(it => it.kind === 'file' && it.type.startsWith('image/'))
+                .map(it => it.getAsFile())
+                .filter(Boolean);
+            if (!imgFiles.length) return;
+            e.preventDefault();
+            await uploadFilesToContent(imgFiles);
+        });
+
+        els.content.addEventListener('dragover', (e) => {
+            if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) {
+                e.preventDefault();
+                els.content.classList.add('drop-active');
+            }
+        });
+        els.content.addEventListener('dragleave', () => els.content.classList.remove('drop-active'));
+        els.content.addEventListener('drop', async (e) => {
+            els.content.classList.remove('drop-active');
+            const files = e.dataTransfer?.files;
+            if (!files?.length) return;
+            const hasImage = [...files].some(f => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(f.name));
+            if (!hasImage) return;
+            e.preventDefault();
+            await uploadFilesToContent(files);
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && stEls.modal.classList.contains('open')) {
+                closeStorageModal();
+                return;
+            }
+            if (e.key === 'Escape' && els.catModal.classList.contains('open')) {
+                closeCategoryModal();
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                savePost();
+            }
+        });
+
+        // Init
+        async function init() {
+            const [cfgRes, postsRes] = await Promise.all([
+                fetch('/api/config'),
+                fetch('/api/posts')
+            ]);
+            state.config = await cfgRes.json();
+            if (state.config.storage) populateStorageForm(state.config.storage);
+            const postsData = await postsRes.json();
+            state.posts = postsData.posts || [];
+            els.blogTitle.textContent = state.config.title;
+            resetForm();
+        }
+        init();
+    </script>
+</body>
+</html>

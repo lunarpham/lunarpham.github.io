@@ -1,3 +1,8 @@
+import { categories } from '../app/categories.js';
+
+const enCategories = Object.fromEntries(categories.map(c => [c.slug, c.en || c.slug]));
+const viCategories = Object.fromEntries(categories.map(c => [c.slug, c.vi || c.en || c.slug]));
+
 export const locales = {
     en: {
         // Navbar & Layout
@@ -27,6 +32,7 @@ export const locales = {
         loading: "Loading article...",
         postNotFound: "Post not found",
         aboutThisBlog: "About this blog",
+        blogDescription: "Welcome to my blog! I share insights on technology, manga, anime, light novels, and various stuff here.",
         labels: "Labels",
         home: "Home",
         introduction: "Introduction",
@@ -36,11 +42,8 @@ export const locales = {
         routeHome: "Home",
         routeAbout: "About me",
 
-        // Categories (slug placeholders)
-        "anime-review": "Anime Review",
-        "yuri-manga": "Yuri Manga",
-        "technology": "Technology",
-        "tutorial": "Tutorial",
+        // Categories (loaded from app/categories.js)
+        ...enCategories,
 
         // Error
         backToHome: "Back to Home",
@@ -54,7 +57,7 @@ export const locales = {
         removeBookmark: "Remove bookmark",
         addedBookmark: "Added to bookmarks",
         removedBookmark: "Removed from bookmarks",
-        bookmarkLimitReached: "Bookmark limit reached (10 max)",
+        bookmarkLimitReached: "Bookmark limit reached (20 max)",
         shareWith: "Share with other apps",
         orCopyLink: "or copy link",
 
@@ -91,6 +94,7 @@ export const locales = {
         loading: "Đang tải bài viết...",
         postNotFound: "Không tìm thấy bài viết",
         aboutThisBlog: "Về blog này",
+        blogDescription: "Chào mừng đến với blog của mình! Tại đây, mình chia sẻ những thứ xàm xí về công nghệ, manga, anime, light novel, và nhiều thứ khác.",
         labels: "Chủ đề",
         home: "Trang chủ",
         introduction: "Giới thiệu",
@@ -100,11 +104,8 @@ export const locales = {
         routeHome: "Trang chủ",
         routeAbout: "Giới thiệu",
 
-        // Categories
-        "anime-review": "Đánh giá Anime",
-        "yuri-manga": "Manga Yuri",
-        "technology": "Công nghệ",
-        "tutorial": "Hướng dẫn",
+        // Categories (loaded from app/categories.js)
+        ...viCategories,
 
         // Error
         backToHome: "Về trang chủ",
@@ -118,7 +119,7 @@ export const locales = {
         removeBookmark: "Bỏ lưu",
         addedBookmark: "Đã thêm vào mục lưu",
         removedBookmark: "Đã xóa khỏi mục lưu",
-        bookmarkLimitReached: "Đã đạt giới hạn lưu (tối đa 10)",
+        bookmarkLimitReached: "Đã đạt giới hạn lưu (tối đa 20)",
         shareWith: "Chia sẻ với ứng dụng khác",
         orCopyLink: "hoặc sao chép liên kết",
 
