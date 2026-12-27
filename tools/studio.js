@@ -115,10 +115,19 @@ function escapeFrontMatterValue(val) {
     return String(val || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').trim();
 }
 
+function parseCategoriesInput(categories, category) {
+    if (Array.isArray(categories)) {
+        return categories.map(c => String(c).trim()).filter(Boolean);
+    }
+    const raw = categories !== undefined && categories !== null ? categories : category;
+    return String(raw || '')
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean);
+}
+
 function buildMarkdownFile({ title, datetime, thumbnail, summary, categories, content }) {
-    const catList = Array.isArray(categories)
-        ? categories.map(c => String(c).trim()).filter(Boolean).join(', ')
-        : String(categories || '').trim();
+    const singleCategory = parseCategoriesInput(categories)[0] || '';
 
     const frontMatter = [
         '---',
@@ -126,7 +135,7 @@ function buildMarkdownFile({ title, datetime, thumbnail, summary, categories, co
         `datetime: "${escapeFrontMatterValue(normalizeDatetime(datetime) || formatNowDatetime())}"`,
         `thumbnail: "${escapeFrontMatterValue(thumbnail)}"`,
         `summary: "${escapeFrontMatterValue(summary)}"`,
-        `categories: ${catList}`,
+        `categories: ${singleCategory}`,
         '---'
     ].join('\n');
 
@@ -202,7 +211,7 @@ function replaceCategoryInPosts(oldSlug, newSlug) {
 
         const updatedFmBlock = fmMatch[1].replace(
             /^categories\s*:.*$/m,
-            `categories: ${nextCats.join(', ')}`
+            `categories: ${nextCats[0] || ''}`
         );
         const updatedRaw = raw.replace(fmMatch[1], updatedFmBlock);
         fs.writeFileSync(fullPath, updatedRaw, 'utf-8');
@@ -482,7 +491,7 @@ const server = http.createServer(async (req, res) => {
             const rawMarkdown = fs.readFileSync(resolved.fullPath, 'utf-8');
             const { metadata, body } = parseFrontMatter(rawMarkdown);
             const categories = metadata.categories
-                ? metadata.categories.split(',').map(c => c.trim()).filter(Boolean)
+                ? metadata.categories.split(',').map(c => c.trim()).filter(Boolean).slice(0, 1)
                 : [];
 
             sendJSON(res, 200, {
@@ -531,12 +540,18 @@ const server = http.createServer(async (req, res) => {
                 fs.mkdirSync(POSTS_DIR, { recursive: true });
             }
 
+            const categories = parseCategoriesInput(body.categories, body.category);
+            if (categories.length > 1) {
+                sendJSON(res, 400, { error: 'A post can only be assigned one category.' });
+                return;
+            }
+
             const markdown = buildMarkdownFile({
                 title,
                 datetime,
                 thumbnail: body.thumbnail || '',
                 summary: body.summary || '',
-                categories: body.categories || [],
+                categories,
                 content: body.content || ''
             });
 

@@ -4,6 +4,7 @@ import { isBookmarked, toggleBookmark } from './bookmarks.js';
 import { formatDatetime, formatDateOnly, toIsoAttr } from './datetime.js';
 
 const POSTS_PER_PAGE = 10;
+let activeBookmarkSyncHandler = null;
 
 function escapeHTML(str) {
     return String(str || '')
@@ -113,12 +114,11 @@ function handleBookmarkResult(result, btn) {
         return false;
     }
 
-    const isSaved = btn.classList.toggle('active');
+    const isSaved = result === 'added';
+    btn.classList.toggle('active', isSaved);
     const icon = btn.querySelector('i');
-    if (isSaved) {
-        icon.className = 'fa-solid fa-bookmark';
-    } else {
-        icon.className = 'fa-regular fa-bookmark';
+    if (icon) {
+        icon.className = isSaved ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark';
     }
     return true;
 }
@@ -267,7 +267,11 @@ export function renderPostList(posts, labelFilter = null, searchQuery = '', curr
         });
     });
 
-    window.addEventListener('bookmarks-updated', syncAllCardBookmarks);
+    if (activeBookmarkSyncHandler) {
+        window.removeEventListener('bookmarks-updated', activeBookmarkSyncHandler);
+    }
+    activeBookmarkSyncHandler = syncAllCardBookmarks;
+    window.addEventListener('bookmarks-updated', activeBookmarkSyncHandler);
 }
 
 export { handleBookmarkResult };

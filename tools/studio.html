@@ -765,10 +765,10 @@
 
                     <div class="field">
                         <label>
-                            <span>Categories</span>
+                            <span>Category</span>
                             <button type="button" class="label-action" id="manage-cats-btn">+ Manage</button>
                         </label>
-                        <div class="cat-chips" id="cat-chips"></div>
+                        <div class="cat-chips" id="cat-chips" role="radiogroup" aria-label="Post category"></div>
                     </div>
                 </div>
 
@@ -1024,7 +1024,7 @@
             config: { title: 'Lunar Blog', categories: [] },
             posts: [],
             editingSlug: null,
-            selectedCategories: new Set(),
+            selectedCategory: '',
             slugTouched: false,
             dirty: false,
             editingCategorySlug: null,
@@ -1137,20 +1137,22 @@
             const knownSlugs = new Set(state.config.categories.map(c => c.slug));
             const allChips = [
                 ...state.config.categories,
-                ...[...state.selectedCategories]
-                    .filter(slug => !knownSlugs.has(slug))
-                    .map(slug => ({ slug, label: `${slug} (unlisted)` }))
+                ...(state.selectedCategory && !knownSlugs.has(state.selectedCategory)
+                    ? [{ slug: state.selectedCategory, label: `${state.selectedCategory} (unlisted)` }]
+                    : [])
             ];
 
             for (const cat of allChips) {
+                const isSelected = state.selectedCategory === cat.slug;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `cat-chip ${state.selectedCategories.has(cat.slug) ? 'selected' : ''}`;
+                btn.className = `cat-chip ${isSelected ? 'selected' : ''}`;
+                btn.setAttribute('role', 'radio');
+                btn.setAttribute('aria-checked', String(isSelected));
                 btn.textContent = cat.label;
                 btn.title = cat.slug;
                 btn.addEventListener('click', () => {
-                    if (state.selectedCategories.has(cat.slug)) state.selectedCategories.delete(cat.slug);
-                    else state.selectedCategories.add(cat.slug);
+                    state.selectedCategory = state.selectedCategory === cat.slug ? '' : cat.slug;
                     renderCategories();
                     renderPreview();
                     setDirty(true);
@@ -1287,7 +1289,7 @@
             }
 
             state.config.categories = data.categories;
-            if (stripFromPosts) state.selectedCategories.delete(cat.slug);
+            if (stripFromPosts && state.selectedCategory === cat.slug) state.selectedCategory = '';
             if (data.posts) {
                 state.posts = data.posts;
                 renderPostList();
@@ -1323,11 +1325,11 @@
         function renderPreview() {
             els.previewTitle.textContent = els.title.value.trim() || 'Untitled Post';
             els.previewDatetime.textContent = els.datetime.value.trim();
-            const catLabels = [...state.selectedCategories].map(slug => {
-                const found = state.config.categories.find(c => c.slug === slug);
-                return found ? found.label : slug;
-            });
-            els.previewCategories.textContent = catLabels.length ? `· ${catLabels.join(', ')}` : '';
+            const foundCat = state.selectedCategory
+                ? state.config.categories.find(c => c.slug === state.selectedCategory)
+                : null;
+            const catLabel = state.selectedCategory ? (foundCat ? foundCat.label : state.selectedCategory) : '';
+            els.previewCategories.textContent = catLabel ? `· ${catLabel}` : '';
 
             const md = els.content.value;
             const words = md.trim() ? md.trim().split(/\s+/).length : 0;
@@ -1345,7 +1347,7 @@
             if (state.dirty && !confirm('You have unsaved changes. Discard them?')) return;
             state.editingSlug = null;
             state.slugTouched = false;
-            state.selectedCategories.clear();
+            state.selectedCategory = '';
             els.title.value = '';
             els.slug.value = '';
             els.slugHint.textContent = 'auto-synced';
@@ -1373,7 +1375,7 @@
             const post = await res.json();
             state.editingSlug = post.file;
             state.slugTouched = true;
-            state.selectedCategories = new Set(post.categories || []);
+            state.selectedCategory = Array.isArray(post.categories) ? (post.categories.find(Boolean) || '') : '';
             els.title.value = post.title;
             els.slug.value = post.file;
             els.slugHint.textContent = 'editing existing';
@@ -1398,7 +1400,7 @@
                 datetime: els.datetime.value.trim(),
                 thumbnail: els.thumbnail.value.trim(),
                 summary: els.summary.value.trim(),
-                categories: [...state.selectedCategories],
+                categories: state.selectedCategory ? [state.selectedCategory] : [],
                 content: els.content.value
             };
 
@@ -1578,9 +1580,8 @@
             }
 
             state.config.categories = data.categories;
-            if (isEdit && data.oldSlug !== data.newSlug && state.selectedCategories.has(data.oldSlug)) {
-                state.selectedCategories.delete(data.oldSlug);
-                state.selectedCategories.add(data.newSlug);
+            if (isEdit && data.oldSlug !== data.newSlug && state.selectedCategory === data.oldSlug) {
+                state.selectedCategory = data.newSlug;
             }
             if (data.posts) {
                 state.posts = data.posts;

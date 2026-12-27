@@ -67,7 +67,7 @@ function buildPostList() {
             const { metadata } = parseFrontMatter(content);
 
             const categories = metadata.categories
-                ? metadata.categories.split(',').map(c => c.trim()).filter(Boolean)
+                ? metadata.categories.split(',').map(c => c.trim()).filter(Boolean).slice(0, 1)
                 : [];
 
             return {
